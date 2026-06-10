@@ -1,0 +1,1054 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Met het Mes op Tafel</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700;900&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  :root {
+    --groen: #1a3a2a;
+    --groen-licht: #254d39;
+    --groen-vilt: #2a5240;
+    --hout: #2c1810;
+    --hout-licht: #4a2c1a;
+    --goud: #c9a227;
+    --goud-licht: #e8c050;
+    --creme: #f5e6c8;
+    --creme-donker: #d4c19a;
+    --rood: #8b1a1a;
+    --rood-licht: #b52222;
+    --wit: #fff8f0;
+  }
+  body {
+    font-family: 'Inter', sans-serif;
+    background: var(--hout);
+    background-image:
+      repeating-linear-gradient(90deg, transparent, transparent 60px, rgba(0,0,0,0.04) 60px, rgba(0,0,0,0.04) 61px),
+      repeating-linear-gradient(0deg, transparent, transparent 60px, rgba(0,0,0,0.04) 60px, rgba(0,0,0,0.04) 61px);
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    color: var(--creme);
+    padding: 0 0 3rem;
+  }
+  header {
+    width: 100%;
+    text-align: center;
+    padding: 1.4rem 1rem 1rem;
+    background: linear-gradient(180deg, #1a0e08 0%, var(--hout) 100%);
+    border-bottom: 3px solid var(--goud);
+    margin-bottom: 1.5rem;
+  }
+  header h1 {
+    font-family: 'Playfair Display', serif;
+    font-size: clamp(1.5rem, 5vw, 2.6rem);
+    color: var(--goud);
+    letter-spacing: 0.05em;
+    text-shadow: 0 2px 8px rgba(0,0,0,0.6);
+  }
+  header h1 span { color: var(--creme); }
+  .tafel { width: 100%; max-width: 860px; padding: 0 1rem; }
+
+  /* SCOREBORD */
+  .scorebord { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.75rem; margin-bottom: 1.1rem; }
+  .speler-kaart {
+    background: var(--groen);
+    border: 2px solid var(--groen-licht);
+    border-radius: 12px;
+    padding: 0.7rem 0.8rem;
+    text-align: center;
+    transition: border-color 0.3s;
+  }
+  .speler-kaart.gevouwen { opacity: 0.4; }
+  .speler-naam { font-size: 0.68rem; text-transform: uppercase; letter-spacing: 0.12em; color: var(--creme-donker); margin-bottom: 0.15rem; }
+  .speler-fiches { font-family: 'Playfair Display', serif; font-size: 1.5rem; color: var(--goud); font-weight: 700; }
+  .speler-sub { font-size: 0.62rem; color: var(--creme-donker); }
+  .speler-score { margin-top: 0.3rem; min-height: 1.2rem; }
+  .badge { display: inline-block; font-size: 0.62rem; font-weight: 600; border-radius: 20px; padding: 2px 8px; }
+  .badge-goud { background: var(--goud); color: var(--hout); }
+  .badge-rood { background: var(--rood); color: var(--creme); }
+  .badge-groen { background: #2e7d32; color: #c8e6c9; }
+  .badge-grijs { background: rgba(255,255,255,0.1); color: var(--creme-donker); }
+
+  /* POT */
+  .pot-rij { text-align: center; margin-bottom: 1.1rem; }
+  .pot-sectie {
+    display: inline-block;
+    background: rgba(201,162,39,0.12);
+    border: 1px solid rgba(201,162,39,0.3);
+    border-radius: 50px;
+    padding: 0.4rem 2rem;
+  }
+  .pot-label { font-size: 0.68rem; text-transform: uppercase; letter-spacing: 0.12em; color: var(--creme-donker); }
+  .pot-waarde { font-family: 'Playfair Display', serif; font-size: 1.9rem; color: var(--goud-licht); font-weight: 700; }
+
+  /* VOORTGANG */
+  .voortgang-rij { display: flex; align-items: center; justify-content: center; gap: 8px; margin-bottom: 0.8rem; }
+  .stip { width: 12px; height: 12px; border-radius: 50%; background: rgba(201,162,39,0.2); border: 1px solid rgba(201,162,39,0.4); transition: background 0.3s; }
+  .stip.gedaan { background: var(--goud); }
+  .stip.huidig { background: var(--goud-licht); box-shadow: 0 0 8px rgba(201,162,39,0.5); }
+  .fase-label { text-align: center; font-size: 0.7rem; text-transform: uppercase; letter-spacing: 0.14em; color: var(--goud); opacity: 0.85; margin-bottom: 0.9rem; }
+
+  /* VRAAGKAART */
+  .vraag-kaart {
+    background: var(--groen-vilt);
+    border: 2px solid rgba(201,162,39,0.35);
+    border-radius: 16px;
+    padding: 1.4rem;
+    margin-bottom: 1rem;
+  }
+  .vraag-nr { font-size: 0.65rem; text-transform: uppercase; letter-spacing: 0.15em; color: var(--creme-donker); margin-bottom: 0.5rem; }
+  .vraag-tekst { font-family: 'Playfair Display', serif; font-size: clamp(0.98rem, 3vw, 1.28rem); color: var(--wit); line-height: 1.5; margin-bottom: 1rem; }
+  .opties { display: grid; grid-template-columns: 1fr 1fr; gap: 0.55rem; }
+  .optie-btn {
+    background: var(--groen);
+    border: 1.5px solid rgba(201,162,39,0.3);
+    border-radius: 8px;
+    color: var(--creme);
+    font-family: 'Inter', sans-serif;
+    font-size: 0.875rem;
+    padding: 0.65rem 0.85rem;
+    cursor: pointer;
+    text-align: left;
+    line-height: 1.3;
+    transition: background 0.15s, border-color 0.15s;
+  }
+  .optie-btn:hover:not(:disabled) { background: #2a5240; border-color: var(--goud); }
+  .optie-btn:disabled { cursor: default; }
+  .optie-btn.correct { background: #1b4d1f; border-color: #4caf50; color: #c8e6c9; }
+  .optie-btn.fout { background: #4a1010; border-color: var(--rood); color: #ffcdd2; }
+  .optie-btn.gemist { background: #1b4d1f; border-color: #4caf50; opacity: 0.75; }
+
+  /* VOLGENDE VRAAG KNOP (na antwoord) */
+  .volgende-rij { text-align: center; margin-bottom: 1rem; }
+
+  /* POKER PANEEL */
+  .poker-paneel {
+    background: var(--hout-licht);
+    border: 2px solid var(--goud);
+    border-radius: 16px;
+    padding: 1.25rem;
+    margin-bottom: 1rem;
+  }
+  .poker-paneel h3 { font-family: 'Playfair Display', serif; font-size: 1.1rem; color: var(--goud); text-align: center; margin-bottom: 0.3rem; }
+  .poker-sub { font-size: 0.8rem; color: var(--creme-donker); text-align: center; margin-bottom: 1rem; }
+  .poker-controls { display: flex; gap: 0.5rem; align-items: center; flex-wrap: wrap; justify-content: center; }
+  .inzet-input {
+    background: var(--groen);
+    border: 1.5px solid var(--goud);
+    border-radius: 8px;
+    color: var(--creme);
+    font-family: 'Playfair Display', serif;
+    font-size: 1.1rem;
+    width: 90px;
+    padding: 0.5rem 0.6rem;
+    text-align: center;
+  }
+  .inzet-input:focus { outline: none; border-color: var(--goud-licht); }
+  .ai-wacht { text-align: center; color: var(--creme-donker); font-size: 0.85rem; font-style: italic; padding: 0.5rem 0; }
+
+  /* KNOPPEN */
+  .btn {
+    font-family: 'Inter', sans-serif;
+    font-size: 0.85rem;
+    font-weight: 600;
+    border-radius: 8px;
+    padding: 0.55rem 1.1rem;
+    cursor: pointer;
+    border: 2px solid transparent;
+    transition: opacity 0.15s, transform 0.1s;
+  }
+  .btn:active { transform: scale(0.97); }
+  .btn:disabled { opacity: 0.35; cursor: default; }
+  .btn-goud { background: var(--goud); color: var(--hout); border-color: var(--goud); }
+  .btn-goud:hover:not(:disabled) { background: var(--goud-licht); }
+  .btn-rood { background: var(--rood); color: var(--creme); border-color: var(--rood); }
+  .btn-rood:hover:not(:disabled) { background: var(--rood-licht); }
+  .btn-grijs { background: transparent; color: var(--creme-donker); border-color: rgba(255,255,255,0.2); }
+  .btn-grijs:hover:not(:disabled) { border-color: var(--creme-donker); color: var(--creme); }
+  .btn-groot { font-size: 1rem; padding: 0.75rem 2rem; border-radius: 10px; }
+
+  /* LOG */
+  .log-sectie {
+    background: rgba(0,0,0,0.3);
+    border-radius: 10px;
+    padding: 0.7rem 1rem;
+    max-height: 160px;
+    overflow-y: auto;
+    margin-bottom: 1rem;
+    font-size: 0.78rem;
+    color: var(--creme-donker);
+    border: 1px solid rgba(255,255,255,0.06);
+  }
+  .log-item { padding: 0.18rem 0; border-bottom: 1px solid rgba(255,255,255,0.04); line-height: 1.45; }
+  .log-item:last-child { border-bottom: none; }
+  .log-goud { color: var(--goud-licht); font-weight: 600; }
+  .log-rood { color: #ef9a9a; }
+  .log-groen { color: #a5d6a7; }
+
+  /* SCHERMEN */
+  .scherm { display: none; }
+  .scherm.actief { display: block; }
+
+  /* STARTSCHERM */
+  .start-box { text-align: center; padding: 2rem 1rem; }
+  .start-box p { max-width: 500px; margin: 0 auto 1.4rem; color: var(--creme-donker); line-height: 1.7; font-size: 0.9rem; }
+  .regels {
+    text-align: left; max-width: 460px; margin: 0 auto 2rem;
+    background: var(--groen); border-radius: 12px; padding: 1.1rem 1.4rem;
+    border: 1px solid rgba(201,162,39,0.3);
+  }
+  .regels h3 { font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.12em; color: var(--goud); margin-bottom: 0.7rem; }
+  .regels li { font-size: 0.82rem; color: var(--creme-donker); padding: 0.25rem 0 0.25rem 1.1rem; list-style: none; position: relative; line-height: 1.5; }
+  .regels li::before { content: "▸"; position: absolute; left: 0; color: var(--goud); }
+
+  /* EINDE */
+  .einde-box { text-align: center; padding: 2rem 1rem; }
+  .einde-box h2 { font-family: 'Playfair Display', serif; font-size: 2.2rem; color: var(--goud); margin-bottom: 0.5rem; }
+  .einde-box p { color: var(--creme-donker); margin-bottom: 1.5rem; font-size: 0.95rem; }
+
+  /* ONTHULLING */
+  .onthulling-kaart {
+    background: var(--groen);
+    border: 2px solid rgba(201,162,39,0.4);
+    border-radius: 14px;
+    padding: 1.2rem;
+    margin-bottom: 1rem;
+  }
+  .onthulling-kaart h3 { font-family: 'Playfair Display', serif; color: var(--goud); font-size: 1.1rem; margin-bottom: 0.8rem; text-align: center; }
+  .speler-onthulling { display: flex; justify-content: space-between; align-items: center; padding: 0.4rem 0; border-bottom: 1px solid rgba(255,255,255,0.07); font-size: 0.85rem; }
+  .speler-onthulling:last-child { border-bottom: none; }
+
+  .shootout-paneel {
+    background: var(--hout-licht);
+    border: 2px solid var(--goud);
+    border-radius: 16px;
+    padding: 1.4rem;
+    margin-bottom: 1rem;
+  }
+  .shootout-label {
+    font-family: 'Playfair Display', serif;
+    font-size: 1.15rem;
+    color: var(--goud);
+    text-align: center;
+    margin-bottom: 0.9rem;
+    letter-spacing: 0.03em;
+  }
+  .shootout-vraag {
+    font-family: 'Playfair Display', serif;
+    font-size: clamp(0.95rem, 2.8vw, 1.2rem);
+    color: var(--wit);
+    line-height: 1.5;
+    margin-bottom: 1rem;
+    text-align: center;
+  }
+  .shootout-timer-rij {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 1rem;
+  }
+  .shootout-timer-balk {
+    flex: 1;
+    height: 8px;
+    background: rgba(255,255,255,0.1);
+    border-radius: 4px;
+    overflow: hidden;
+  }
+  .shootout-timer-fill {
+    height: 100%;
+    width: 100%;
+    background: var(--goud);
+    border-radius: 4px;
+    transition: width 0.1s linear, background 0.3s;
+  }
+  .shootout-timer-fill.kritiek { background: var(--rood-licht); }
+  .shootout-timer-getal {
+    font-family: 'Playfair Display', serif;
+    font-size: 1.2rem;
+    color: var(--goud);
+    min-width: 1.5rem;
+    text-align: right;
+  }
+  .shootout-uitslag {
+    margin-top: 1rem;
+    text-align: center;
+    font-family: 'Playfair Display', serif;
+    font-size: 1.1rem;
+    color: var(--goud);
+    line-height: 1.6;
+  }
+
+  @media (max-width: 480px) {
+    .opties { grid-template-columns: 1fr; }
+    .scorebord { grid-template-columns: 1fr; }
+    .poker-controls { flex-direction: column; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>🔪 Met het <span>Mes</span> op <span>Tafel</span> 🔪</h1>
+</header>
+
+<div class="tafel">
+
+<!-- STARTSCHERM -->
+<div class="scherm actief" id="startScherm">
+  <div class="start-box">
+    <p>Beantwoord eerst alle 4 vragen — dan volgt de pokerronde. Wie de meeste vragen goed heeft én durft in te zetten, wint de pot!</p>
+    <div class="regels">
+      <h3>Spelverloop</h3>
+      <ul>
+        <li>Elke speler begint met <strong style="color:var(--goud)">750 fiches</strong></li>
+        <li><strong style="color:var(--goud)">Fase 1:</strong> 4 vragen beantwoorden (keuze uit 4 opties)</li>
+        <li><strong style="color:var(--goud)">Fase 2:</strong> Pokerronde — inzetten, verhogen of vouwen</li>
+        <li>Wie vouwt, speelt niet mee om de pot</li>
+        <li>Wie het meest goed heeft (en niet gevouwen is) wint de pot</li>
+        <li>Bluffen mag — ook met foute antwoorden kun je winnen!</li>
+      </ul>
+    </div>
+    <button class="btn btn-goud btn-groot" onclick="startSpel()">Spel starten</button>
+  </div>
+</div>
+
+<!-- SPELSCHERM -->
+<div class="scherm" id="spelScherm">
+  <div class="scorebord" id="scorebord"></div>
+  <div class="pot-rij">
+    <div class="pot-sectie">
+      <div class="pot-label">Pot 🏆</div>
+      <div class="pot-waarde" id="potWeergave">0</div>
+    </div>
+  </div>
+  <div class="voortgang-rij" id="voortgangRij"></div>
+  <div class="fase-label" id="faseLabel"></div>
+
+  <!-- Vraagkaart -->
+  <div class="vraag-kaart" id="vraagKaart" style="display:none;">
+    <div class="vraag-nr" id="vraagNr"></div>
+    <div class="vraag-tekst" id="vraagTekst"></div>
+    <div class="opties" id="optiesGrid"></div>
+  </div>
+
+  <!-- Volgende vraag knop -->
+  <div class="volgende-rij" id="volgendeRij" style="display:none;">
+    <button class="btn btn-goud" id="volgendeBtn" onclick="">Volgende vraag →</button>
+  </div>
+
+  <!-- Poker paneel -->
+  <div class="poker-paneel" id="pokerPaneel" style="display:none;">
+    <h3>🃏 Pokerronde</h3>
+    <div class="poker-sub" id="pokerSub"></div>
+    <div id="pokerInhoud"></div>
+  </div>
+
+  <!-- Onthulling -->
+  <div class="onthulling-kaart" id="onthullingKaart" style="display:none;">
+    <h3>— De Onthulling —</h3>
+    <div id="onthullingInhoud"></div>
+  </div>
+
+  <!-- Shootout -->
+  <div class="shootout-paneel" id="shootoutPaneel" style="display:none;">
+    <div class="shootout-label">⚡ Shoot-out! Wie is het snelst?</div>
+    <div class="shootout-vraag" id="shootoutVraag"></div>
+    <div class="shootout-timer-rij">
+      <div class="shootout-timer-balk"><div class="shootout-timer-fill" id="shootoutTimerFill"></div></div>
+      <div class="shootout-timer-getal" id="shootoutTimerGetal">7</div>
+    </div>
+    <div class="opties" id="shootoutOpties"></div>
+    <div class="shootout-uitslag" id="shootoutUitslag" style="display:none;"></div>
+  </div>
+
+  <!-- Log -->
+  <div class="log-sectie" id="logSectie"></div>
+
+  <!-- Nieuwe ronde knop -->
+  <div style="text-align:center;display:none;" id="nieuweRondeDiv">
+    <button class="btn btn-goud btn-groot" id="nieuweRondeBtn">Nieuwe ronde →</button>
+  </div>
+</div>
+
+<!-- EINDESCHERM -->
+<div class="scherm" id="eindeScherm">
+  <div class="einde-box">
+    <h2 id="eindeTitel"></h2>
+    <p id="eindeUitleg"></p>
+    <button class="btn btn-goud btn-groot" onclick="resetSpel()">Nieuw spel</button>
+  </div>
+</div>
+
+</div><!-- /tafel -->
+
+<script>
+const VRAGEN_BANK = [
+  { vraag: "Welk land heeft de langste kustlijn ter wereld?", opties: ["Australië","Canada","Noorwegen","Rusland"], correct: 1 },
+  { vraag: "Hoeveel maanden is een olifant gemiddeld drachtig?", opties: ["12 maanden","18 maanden","22 maanden","28 maanden"], correct: 2 },
+  { vraag: "Welk element heeft het scheikundig symbool 'Au'?", opties: ["Zilver","Aluminium","Goud","Argon"], correct: 2 },
+  { vraag: "In welk jaar werd de Berlijnse Muur gebouwd?", opties: ["1953","1957","1961","1968"], correct: 2 },
+  { vraag: "Welke planeet heeft de meeste manen?", opties: ["Jupiter","Saturnus","Uranus","Neptunus"], correct: 1 },
+  { vraag: "Hoe heet de kleinste bot in het menselijk lichaam?", opties: ["Hamer","Aambeeld","Stijgbeugel","Zeefbeen"], correct: 2 },
+  { vraag: "Welk land produceert de meeste cacao ter wereld?", opties: ["België","Ghana","Zwitserland","Ivoorkust"], correct: 3 },
+  { vraag: "Wat is de snelheid van geluid bij 20°C?", opties: ["299 m/s","343 m/s","412 m/s","500 m/s"], correct: 1 },
+  { vraag: "Wie schreef de roman 'De Aanslag'?", opties: ["Jan Wolkers","Harry Mulisch","W.F. Hermans","Maarten 't Hart"], correct: 1 },
+  { vraag: "Hoeveel strepen heeft de Amerikaanse vlag?", opties: ["11","12","13","14"], correct: 2 },
+  { vraag: "In welke stad staat de Sagrada Família?", opties: ["Madrid","Valencia","Sevilla","Barcelona"], correct: 3 },
+  { vraag: "Wat is de hoofdstad van Australië?", opties: ["Sydney","Melbourne","Canberra","Brisbane"], correct: 2 },
+  { vraag: "Hoeveel ogen heeft een spin?", opties: ["4","6","8","10"], correct: 2 },
+  { vraag: "Welk land heeft de meeste UNESCO Werelderfgoedsites?", opties: ["China","Italië","Spanje","India"], correct: 1 },
+  { vraag: "Hoe heet de snelste landvogel ter wereld?", opties: ["Struisvogel","Emoe","Nandoe","Rhea"], correct: 0 },
+  { vraag: "Welk getal is een priemgetal?", opties: ["51","57","61","87"], correct: 2 },
+];
+
+const AI_NAMEN = ["Daan", "Lena"];
+
+// Spelstatus
+let spelers = [];
+let pot = 0;
+let rondeVragen = [];
+let huidigeVraagIdx = 0;
+let rondeNummer = 1;
+let gebruikteVragen = new Set();
+
+// Poker-fase
+let huidigeBet = 0;
+let aiActiesKlaar = false;
+
+function initSpelers() {
+  spelers = [
+    { naam: "Jij", isHuman: true, fiches: 750, gevouwen: false, antwoordenGoed: 0, inzetBedrag: 0, antwoorden: [] },
+    { naam: AI_NAMEN[0], isHuman: false, fiches: 750, gevouwen: false, antwoordenGoed: 0, inzetBedrag: 0, antwoorden: [], doelGoed: 0 },
+    { naam: AI_NAMEN[1], isHuman: false, fiches: 750, gevouwen: false, antwoordenGoed: 0, inzetBedrag: 0, antwoorden: [], doelGoed: 0 },
+  ];
+}
+
+function kiesVragen() {
+  const beschikbaar = VRAGEN_BANK.map((v,i) => ({v,i})).filter(x => !gebruikteVragen.has(x.i));
+  if (beschikbaar.length < 4) { gebruikteVragen.clear(); return kiesVragen(); }
+  const gekozen = [];
+  const pool = [...beschikbaar];
+  for (let i = 0; i < 4; i++) {
+    const ri = Math.floor(Math.random() * pool.length);
+    gekozen.push(pool[ri].v);
+    gebruikteVragen.add(pool[ri].i);
+    pool.splice(ri, 1);
+  }
+  return gekozen;
+}
+
+function aiAntwoordIsGoed(speler, vraagIdx) {
+  const totaalVragen = rondeVragen.length || 4;
+  const goed = speler.antwoordenGoed;
+  const resterend = totaalVragen - vraagIdx - 1;
+  const doelGoed = speler.doelGoed ?? 2;
+
+  if (goed >= doelGoed) return false;
+  if (goed + resterend < doelGoed) return true;
+
+  const nogNodig = doelGoed - goed;
+  const keuzes = resterend + 1;
+  return Math.random() < (nogNodig / keuzes);
+}
+
+function kiesAiDoelGoed() {
+  return Math.floor(Math.random() * 5);
+}
+
+function startSpel() {
+  initSpelers();
+  pot = 0;
+  rondeNummer = 1;
+  gebruikteVragen.clear();
+  document.getElementById('startScherm').classList.remove('actief');
+  document.getElementById('spelScherm').classList.add('actief');
+  document.getElementById('logSectie').innerHTML = '';
+  nieuwRonde();
+}
+
+function nieuwRonde() {
+  spelers.forEach(s => {
+    s.gevouwen = false;
+    s.antwoordenGoed = 0;
+    s.inzetBedrag = 0;
+    s.antwoorden = [];
+    if (!s.isHuman) s.doelGoed = kiesAiDoelGoed();
+  });
+  rondeVragen = kiesVragen();
+  huidigeVraagIdx = 0;
+  huidigeBet = 0;
+
+  document.getElementById('pokerPaneel').style.display = 'none';
+  document.getElementById('onthullingKaart').style.display = 'none';
+  document.getElementById('nieuweRondeDiv').style.display = 'none';
+
+  log(`— Ronde ${rondeNummer} begint —`, 'goud');
+  log(`Fase 1: de 4 vragen`, null);
+  toonVraag();
+}
+
+function toonVraag() {
+  const vraag = rondeVragen[huidigeVraagIdx];
+
+  document.getElementById('vraagKaart').style.display = 'block';
+  document.getElementById('volgendeRij').style.display = 'none';
+  document.getElementById('vraagNr').textContent = `Vraag ${huidigeVraagIdx + 1} van 4`;
+  document.getElementById('vraagTekst').textContent = vraag.vraag;
+
+  const grid = document.getElementById('optiesGrid');
+  grid.innerHTML = '';
+  vraag.opties.forEach((opt, i) => {
+    const btn = document.createElement('button');
+    btn.className = 'optie-btn';
+    btn.textContent = `${['A','B','C','D'][i]}. ${opt}`;
+    btn.onclick = () => mensAntwoordt(i);
+    grid.appendChild(btn);
+  });
+
+  updateVoortgang('vraag');
+  updateScoreBord();
+  updatePot();
+}
+
+function mensAntwoordt(keuze) {
+  const vraag = rondeVragen[huidigeVraagIdx];
+  const btns = document.querySelectorAll('.optie-btn');
+  btns.forEach(b => b.disabled = true);
+
+  const isGoed = keuze === vraag.correct;
+  spelers[0].antwoorden.push(isGoed);
+  if (isGoed) spelers[0].antwoordenGoed++;
+  btns[keuze].style.borderColor = 'var(--goud)';
+  log(`Jij kiest: ${vraag.opties[keuze]}`, null);
+
+  // AI antwoorden stilletjes
+  spelers.slice(1).forEach(s => {
+    const aiGoed = aiAntwoordIsGoed(s, huidigeVraagIdx);
+    s.antwoorden.push(aiGoed);
+    if (aiGoed) s.antwoordenGoed++;
+  });
+
+  updateScoreBord();
+
+  // Toon volgende-knop
+  const volgendeRij = document.getElementById('volgendeRij');
+  const volgendeBtn = document.getElementById('volgendeBtn');
+  volgendeRij.style.display = 'block';
+
+  if (huidigeVraagIdx < 3) {
+    volgendeBtn.textContent = 'Volgende vraag →';
+    volgendeBtn.onclick = () => {
+      huidigeVraagIdx++;
+      toonVraag();
+    };
+  } else {
+    volgendeBtn.textContent = 'Naar de pokerronde →';
+    volgendeBtn.onclick = startPokerFase;
+    volgendeBtn.style.background = 'var(--goud)';
+  }
+}
+
+// ── POKER FASE ──────────────────────────────────────────────
+
+function startPokerFase() {
+  document.getElementById('vraagKaart').style.display = 'none';
+  document.getElementById('volgendeRij').style.display = 'none';
+  document.getElementById('pokerPaneel').style.display = 'block';
+
+  huidigeBet = 0;
+  updateVoortgang('poker');
+  log(`— Fase 2: Pokerronde —`, 'goud');
+
+  document.getElementById('pokerSub').textContent = `Inzetronde 1 — scores zijn nog verborgen`;
+  voerAIActiesUit(1);
+}
+
+// ── POKER HELPERS ─────────────────────────────────────────────
+
+function aiKiesActie(s, ronde) {
+  const goed = s.antwoordenGoed;
+  const r = Math.random();
+  let actie, bedrag = 0;
+  // Ronde 2: AI weet nu hoeveel ze goed hebben, gedraagt zich zekerder
+  const bonus = ronde === 2 ? 1 : 0;
+  const effectief = Math.min(goed + bonus, 4);
+
+  if (effectief >= 3) {
+    if (r < 0.65) { actie = 'verhogen'; bedrag = Math.min(s.fiches, Math.floor(Math.random() * 15) + 10); }
+    else { actie = 'meegaan'; bedrag = Math.max(huidigeBet, Math.floor(Math.random() * 8) + 5); }
+  } else if (effectief === 2) {
+    if (r < 0.4) { actie = 'verhogen'; bedrag = Math.min(s.fiches, Math.floor(Math.random() * 10) + 5); }
+    else if (r < 0.8) { actie = 'meegaan'; bedrag = Math.max(huidigeBet, Math.floor(Math.random() * 6) + 3); }
+    else { actie = 'vouwen'; }
+  } else if (effectief === 1) {
+    if (r < 0.18) { actie = 'verhogen'; bedrag = Math.min(s.fiches, Math.floor(Math.random() * 10) + 4); }
+    else if (r < 0.45) { actie = 'meegaan'; bedrag = Math.max(huidigeBet, 3); }
+    else { actie = 'vouwen'; }
+  } else {
+    if (r < 0.12) { actie = 'verhogen'; bedrag = Math.min(s.fiches, Math.floor(Math.random() * 8) + 3); }
+    else if (r < 0.3) { actie = 'meegaan'; bedrag = Math.max(huidigeBet, 2); }
+    else { actie = 'vouwen'; }
+  }
+  return { actie, bedrag };
+}
+
+function voerAIActiesUit(ronde) {
+  spelers.slice(1).forEach(s => {
+    if (s.gevouwen || s.fiches <= 0) { s.gevouwen = true; return; }
+    const { actie, bedrag: rawBedrag } = aiKiesActie(s, ronde);
+    if (actie === 'vouwen') {
+      s.gevouwen = true;
+      log(`${s.naam} vouwt.`, 'rood');
+    } else {
+      const bedrag = Math.max(Math.min(rawBedrag, s.fiches), 1);
+      if (bedrag > huidigeBet) huidigeBet = bedrag;
+      const verschil = bedrag - (s.inzetBedrag || 0);
+      s.fiches -= verschil;
+      s.inzetBedrag = bedrag;
+      pot += verschil;
+      const w = actie === 'verhogen' ? 'verhoogt naar' : 'gaat mee voor';
+      log(`${s.naam} ${w} ${bedrag} fiches.`, actie === 'verhogen' ? 'goud' : null);
+    }
+  });
+  updateScoreBord();
+  updatePot();
+  toonMensControls(ronde);
+}
+
+function aiReageerOpVerhoging() {
+  spelers.slice(1).forEach(s => {
+    if (s.gevouwen || s.fiches <= 0) { s.gevouwen = true; return; }
+
+    if (Math.random() < 0.4) {
+      s.gevouwen = true;
+      log(`${s.naam} vouwt na jouw verhoging.`, 'rood');
+      return;
+    }
+
+    const bedrag = Math.max(Math.min(huidigeBet, s.fiches + (s.inzetBedrag || 0)), 1);
+    const verschil = bedrag - (s.inzetBedrag || 0);
+    if (verschil > 0) {
+      s.fiches -= verschil;
+      pot += verschil;
+      s.inzetBedrag = bedrag;
+    }
+    log(`${s.naam} gaat mee na jouw verhoging voor ${bedrag} fiches.`, 'goud');
+  });
+  updateScoreBord();
+  updatePot();
+}
+
+function toonMensControls(ronde) {
+  const jij = spelers[0];
+  const inhoud = document.getElementById('pokerInhoud');
+
+  if (jij.fiches <= 0) {
+    jij.gevouwen = true;
+    inhoud.innerHTML = '<div class="ai-wacht">Jij hebt geen fiches meer.</div>';
+    if (ronde === 1) setTimeout(toonScores, 800);
+    else setTimeout(bepaalWinnaar, 800);
+    return;
+  }
+
+  const huidigText = huidigeBet > 0
+    ? `Huidige inzet: <strong style="color:var(--goud)">${huidigeBet} fiches</strong>. Wat doe jij?`
+    : `Nog geen inzet. Hoeveel zet jij in?`;
+
+  const volgendeLabel = ronde === 1 ? 'Scores bekijken →' : 'Winnaar bepalen →';
+  const volgendeActie = ronde === 1 ? `mensActie('meegaan',1)` : `mensActie('meegaan',2)`;
+
+  inhoud.innerHTML = `
+    <div style="font-size:0.82rem;color:var(--creme-donker);text-align:center;margin-bottom:0.9rem;">${huidigText}</div>
+    <div class="poker-controls">
+      <input type="number" class="inzet-input" id="inzetBedrag" min="1" max="${jij.fiches}" value="${Math.max(huidigeBet, 5)}" step="1">
+      <button class="btn btn-goud" onclick="mensActie('meegaan',${ronde})">Meegaan</button>
+      <button class="btn btn-grijs" onclick="mensActie('verhogen',${ronde})">Verhogen</button>
+      <button class="btn btn-rood" onclick="mensActie('vouwen',${ronde})">Vouwen</button>
+    </div>
+    <div style="font-size:0.72rem;color:var(--creme-donker);text-align:center;margin-top:0.6rem;">
+      Jouw fiches: ${jij.fiches}${ronde === 2 ? ` · Jij had ${jij.antwoordenGoed}/4 goed` : ''}
+    </div>
+  `;
+}
+
+function mensActie(actie, ronde) {
+  const jij = spelers[0];
+  const bedragInput = parseInt(document.getElementById('inzetBedrag').value) || huidigeBet;
+
+  if (actie === 'vouwen') {
+    jij.gevouwen = true;
+    log(`Jij vouwt.`, 'rood');
+  } else if (actie === 'meegaan') {
+    const bedrag = Math.min(Math.max(bedragInput, huidigeBet || 1), jij.fiches);
+    const verschil = bedrag - (jij.inzetBedrag || 0);
+    jij.fiches -= verschil;
+    jij.inzetBedrag = bedrag;
+    pot += verschil;
+    if (bedrag > huidigeBet) huidigeBet = bedrag;
+    log(`Jij gaat mee voor ${bedrag} fiches.`, 'groen');
+  } else {
+    const bedrag = Math.min(bedragInput, jij.fiches);
+    if (bedrag <= huidigeBet && huidigeBet > 0) {
+      alert(`Verhogen moet meer zijn dan ${huidigeBet}!`);
+      return;
+    }
+    const verschil = bedrag - (jij.inzetBedrag || 0);
+    jij.fiches -= verschil;
+    jij.inzetBedrag = bedrag;
+    pot += verschil;
+    huidigeBet = bedrag;
+    log(`Jij verhoogt naar ${bedrag} fiches!`, 'goud');
+
+    if (ronde === 2) {
+      aiReageerOpVerhoging();
+    }
+  }
+
+  document.getElementById('pokerPaneel').style.display = 'none';
+  updateScoreBord();
+  updatePot();
+
+  if (ronde === 1) setTimeout(toonScores, 300);
+  else setTimeout(bepaalWinnaar, 300);
+}
+
+// ── SCORES ONTHULLEN ─────────────────────────────────────────
+
+function toonScores() {
+  updateVoortgang('scores');
+  log(`— Scores onthuld! —`, 'goud');
+
+  const kaart = document.getElementById('onthullingKaart');
+  const inhoud = document.getElementById('onthullingInhoud');
+  kaart.style.display = 'block';
+
+  let html = `<div style="font-size:0.8rem;color:var(--creme-donker);text-align:center;margin-bottom:0.8rem;">Nu weet iedereen hoeveel ze goed hadden. Nog één inzetronde!</div>`;
+  spelers.forEach(s => {
+    const status = s.gevouwen
+      ? '<span class="badge badge-rood">Gevouwen</span>'
+      : s.isHuman
+        ? `<span class="badge badge-groen">${s.antwoordenGoed}/4 goed</span>`
+        : '<span class="badge badge-grijs">Verborgen tot inzetronde 2</span>';
+    html += `<div class="speler-onthulling">
+      <span>${s.isHuman ? '👤' : '🤖'} <strong>${s.naam}</strong></span>
+      <span>${status}</span>
+    </div>`;
+  });
+  inhoud.innerHTML = html;
+
+  // Knop naar tweede inzetronde
+  const div = document.getElementById('nieuweRondeDiv');
+  const btn = document.getElementById('nieuweRondeBtn');
+  div.style.display = 'block';
+  btn.textContent = 'Tweede inzetronde →';
+  btn.onclick = startTweedeInzet;
+}
+
+function startTweedeInzet() {
+  document.getElementById('nieuweRondeDiv').style.display = 'none';
+  document.getElementById('onthullingKaart').style.display = 'none';
+  document.getElementById('pokerPaneel').style.display = 'block';
+
+  huidigeBet = 0;
+  spelers.forEach(s => { s.inzetBedrag = 0; });
+
+  updateVoortgang('poker2');
+  log(`— Inzetronde 2 — Nu met kennis van de scores —`, 'goud');
+  document.getElementById('pokerSub').textContent = `Inzetronde 2 — iedereen kent nu de scores`;
+
+  voerAIActiesUit(2);
+}
+
+// ── WINNAAR BEPALEN ──────────────────────────────────────────
+
+function bepaalWinnaar() {
+  updateVoortgang('onthulling');
+  log(`— Winnaar bepaald —`, 'goud');
+
+  const meedoeners = spelers.filter(s => !s.gevouwen);
+  let maxGoed = -1;
+  meedoeners.forEach(s => { if (s.antwoordenGoed > maxGoed) maxGoed = s.antwoordenGoed; });
+  const gedeeld = meedoeners.filter(s => s.antwoordenGoed === maxGoed);
+
+  // Toon onthulling kaart
+  const kaart = document.getElementById('onthullingKaart');
+  const inhoud = document.getElementById('onthullingInhoud');
+  kaart.style.display = 'block';
+  let html = '';
+  spelers.forEach(s => {
+    const status = s.gevouwen
+      ? '<span class="badge badge-rood">Gevouwen</span>'
+      : `<span class="badge badge-groen">${s.antwoordenGoed}/4 goed</span>`;
+    html += `<div class="speler-onthulling">
+      <span>${s.isHuman ? '👤' : '🤖'} <strong>${s.naam}</strong></span>
+      <span>${status}</span>
+    </div>`;
+  });
+  inhoud.innerHTML = html;
+
+  if (meedoeners.length === 0) {
+    log(`Iedereen gevouwen — pot blijft staan!`, null);
+    updateScoreBord(); updatePot();
+    versNieuweRonde();
+  } else if (gedeeld.length > 1) {
+    log(`Gelijkspel tussen ${gedeeld.map(s=>s.naam).join(' en ')} — shoot-out!`, 'goud');
+    updateScoreBord(); updatePot();
+    setTimeout(() => startShootout(gedeeld), 1000);
+  } else {
+    const winnaar = gedeeld[0];
+    log(`${winnaar.naam} wint de pot van ${pot} fiches met ${maxGoed}/4 goed! 🏆`, 'goud');
+    winnaar.fiches += pot;
+    pot = 0;
+    // Toon winnaar badge
+    inhoud.querySelectorAll && (() => {
+      let h2 = '';
+      spelers.forEach(s => {
+        const isW = s === winnaar;
+        const status = s.gevouwen
+          ? '<span class="badge badge-rood">Gevouwen</span>'
+          : `<span class="badge ${isW ? 'badge-goud' : 'badge-groen'}">${isW ? '🏆 ' : ''}${s.antwoordenGoed}/4 goed</span>`;
+        h2 += `<div class="speler-onthulling"><span>${s.isHuman?'👤':'🤖'} <strong>${s.naam}</strong></span><span>${status}</span></div>`;
+      });
+      inhoud.innerHTML = h2;
+    })();
+    updateScoreBord(); updatePot();
+    versNieuweRonde();
+  }
+}
+
+function versNieuweRonde() {
+  const nogActief = spelers.filter(s => s.fiches > 0);
+  if (nogActief.length <= 1) {
+    setTimeout(() => eindeSpel(nogActief[0]), 1200);
+    return;
+  }
+  rondeNummer++;
+  const div = document.getElementById('nieuweRondeDiv');
+  const btn = document.getElementById('nieuweRondeBtn');
+  div.style.display = 'block';
+  btn.textContent = `Ronde ${rondeNummer} starten →`;
+  btn.onclick = () => {
+    spelers = spelers.filter(s => s.fiches > 0);
+    div.style.display = 'none';
+    document.getElementById('onthullingKaart').style.display = 'none';
+    nieuwRonde();
+  };
+}
+
+// ── SHOOT-OUT ────────────────────────────────────────────────
+
+let shootoutTimer = null;
+let shootoutAfgelopen = false;
+let shootoutKandidaten = [];
+let shootoutVraagObj = null;
+let shootoutAiTijd = 0;
+
+function startShootout(kandidaten) {
+  shootoutKandidaten = kandidaten;
+  shootoutAfgelopen = false;
+
+  // Kies een shoot-out vraag (niet uit de rondevragen)
+  const gebruikteTeksten = new Set(rondeVragen.map(v => v.vraag));
+  const pool = VRAGEN_BANK.filter(v => !gebruikteTeksten.has(v.vraag));
+  shootoutVraagObj = pool[Math.floor(Math.random() * pool.length)];
+
+  // AI-tijd: random tussen 2 en 6.9 sec
+  const aiMeedoen = kandidaten.filter(s => !s.isHuman);
+  shootoutAiTijd = aiMeedoen.length > 0
+    ? (Math.random() * 4.9 + 2) * 1000
+    : null;
+
+  document.getElementById('onthullingKaart').style.display = 'none';
+  const paneel = document.getElementById('shootoutPaneel');
+  paneel.style.display = 'block';
+  document.getElementById('shootoutVraag').textContent = shootoutVraagObj.vraag;
+  document.getElementById('shootoutUitslag').style.display = 'none';
+  updateVoortgang('shootout');
+  log(`— Shoot-out! —`, 'goud');
+
+  // Bouw knoppen
+  const grid = document.getElementById('shootoutOpties');
+  grid.innerHTML = '';
+  shootoutVraagObj.opties.forEach((opt, i) => {
+    const btn = document.createElement('button');
+    btn.className = 'optie-btn';
+    btn.textContent = `${['A','B','C','D'][i]}. ${opt}`;
+    btn.onclick = () => mensShootoutAntwoord(i);
+    grid.appendChild(btn);
+  });
+
+  // Start afteltimer
+  let resterend = 7000;
+  const interval = 100;
+  const fill = document.getElementById('shootoutTimerFill');
+  const getal = document.getElementById('shootoutTimerGetal');
+  fill.style.width = '100%';
+  fill.classList.remove('kritiek');
+
+  shootoutTimer = setInterval(() => {
+    resterend -= interval;
+    const pct = Math.max(0, resterend / 7000 * 100);
+    fill.style.width = pct + '%';
+    getal.textContent = Math.ceil(resterend / 1000);
+    if (resterend <= 2000) fill.classList.add('kritiek');
+
+    // AI antwoordt op zijn tijd
+    if (shootoutAiTijd !== null && (7000 - resterend) >= shootoutAiTijd && !shootoutAfgelopen) {
+      clearInterval(shootoutTimer);
+      const aiKandidaat = kandidaten.find(s => !s.isHuman);
+      shootoutAiWint(aiKandidaat);
+      return;
+    }
+
+    if (resterend <= 0 && !shootoutAfgelopen) {
+      clearInterval(shootoutTimer);
+      shootoutTimeout();
+    }
+  }, interval);
+}
+
+function mensShootoutAntwoord(keuze) {
+  if (shootoutAfgelopen) return;
+  clearInterval(shootoutTimer);
+  shootoutAfgelopen = true;
+
+  const btns = document.querySelectorAll('#shootoutOpties .optie-btn');
+  btns.forEach(b => b.disabled = true);
+
+  const isGoed = keuze === shootoutVraagObj.correct;
+  if (isGoed) {
+    btns[keuze].classList.add('correct');
+    log(`Jij antwoordt correct als snelste! 🏆`, 'groen');
+    shootoutWinnaar(spelers.find(s => s.isHuman));
+  } else {
+    btns[keuze].classList.add('fout');
+    btns[shootoutVraagObj.correct].classList.add('gemist');
+    // Fout antwoord: AI wint als die meedeed
+    const ai = shootoutKandidaten.find(s => !s.isHuman);
+    if (ai) {
+      log(`Jij antwoordt fout — ${ai.naam} wint de shoot-out!`, 'rood');
+      shootoutWinnaar(ai);
+    } else {
+      log(`Niemand wint de shoot-out — pot blijft staan.`, null);
+      shootoutWinnaar(null);
+    }
+  }
+}
+
+function shootoutAiWint(ai) {
+  shootoutAfgelopen = true;
+  const btns = document.querySelectorAll('#shootoutOpties .optie-btn');
+  btns.forEach(b => b.disabled = true);
+  btns[shootoutVraagObj.correct].classList.add('correct');
+  log(`${ai.naam} antwoordt als snelste correct! 🏆`, 'goud');
+  shootoutWinnaar(ai);
+}
+
+function shootoutTimeout() {
+  shootoutAfgelopen = true;
+  const btns = document.querySelectorAll('#shootoutOpties .optie-btn');
+  btns.forEach(b => b.disabled = true);
+  btns[shootoutVraagObj.correct].classList.add('gemist');
+  log(`Tijd verstreken — niemand antwoordde op tijd. Pot blijft staan.`, 'rood');
+  shootoutWinnaar(null);
+}
+
+function shootoutWinnaar(winnaar) {
+  const uitslag = document.getElementById('shootoutUitslag');
+  uitslag.style.display = 'block';
+
+  if (winnaar) {
+    winnaar.fiches += pot;
+    pot = 0;
+    uitslag.textContent = `${winnaar.naam} wint de shoot-out en de pot! 🏆`;
+  } else {
+    uitslag.textContent = `Geen shoot-out winnaar — de pot blijft staan voor de volgende ronde.`;
+  }
+
+  updateScoreBord();
+  updatePot();
+
+  setTimeout(() => {
+    document.getElementById('shootoutPaneel').style.display = 'none';
+    versNieuweRonde();
+  }, 2500);
+}
+
+function eindeSpel(winnaar) {
+  document.getElementById('spelScherm').classList.remove('actief');
+  document.getElementById('eindeScherm').classList.add('actief');
+  if (winnaar && winnaar.isHuman) {
+    document.getElementById('eindeTitel').textContent = '🏆 Jij wint!';
+    document.getElementById('eindeUitleg').textContent = `Gefeliciteerd! Je eindigt met ${winnaar.fiches} fiches.`;
+  } else if (winnaar) {
+    document.getElementById('eindeTitel').textContent = `${winnaar.naam} wint!`;
+    document.getElementById('eindeUitleg').textContent = `${winnaar.naam} eindigt met ${winnaar.fiches} fiches. Beter geluk volgende keer!`;
+  } else {
+    document.getElementById('eindeTitel').textContent = 'Spel voorbij';
+    document.getElementById('eindeUitleg').textContent = 'Geen winnaar gevonden.';
+  }
+}
+
+function resetSpel() {
+  document.getElementById('eindeScherm').classList.remove('actief');
+  document.getElementById('startScherm').classList.add('actief');
+  document.getElementById('logSectie').innerHTML = '';
+}
+
+// ── UI HELPERS ──────────────────────────────────────────────
+
+function updateScoreBord() {
+  const el = document.getElementById('scorebord');
+  el.innerHTML = '';
+  spelers.forEach(s => {
+    const kaart = document.createElement('div');
+    kaart.className = 'speler-kaart' + (s.gevouwen ? ' gevouwen' : '');
+
+    let badge = '';
+    if (s.gevouwen) badge = '<span class="badge badge-rood">Gevouwen</span>';
+    else if (s.inzetBedrag > 0) badge = `<span class="badge badge-goud">Inzet: ${s.inzetBedrag}</span>`;
+
+    let score = '';
+
+    kaart.innerHTML = `
+      <div class="speler-naam">${s.isHuman ? '👤' : '🤖'} ${s.naam}</div>
+      <div class="speler-fiches">${s.fiches}</div>
+      <div class="speler-sub">fiches</div>
+      <div class="speler-score">${badge} ${score}</div>
+    `;
+    el.appendChild(kaart);
+  });
+}
+
+function updatePot() {
+  document.getElementById('potWeergave').textContent = pot;
+}
+
+function updateVoortgang(fase) {
+  const rij = document.getElementById('voortgangRij');
+  rij.innerHTML = '';
+  for (let i = 0; i < 4; i++) {
+    const s = document.createElement('div');
+    s.className = 'stip' + (i < huidigeVraagIdx ? ' gedaan' : i === huidigeVraagIdx && fase === 'vraag' ? ' huidig' : '');
+    if (fase === 'poker' || fase === 'onthulling') s.className = 'stip gedaan';
+    rij.appendChild(s);
+  }
+  const labels = { vraag: `Vraag ${huidigeVraagIdx + 1} van 4`, poker: 'Inzetronde 1', scores: 'Scores onthuld', poker2: 'Inzetronde 2', onthulling: 'Winnaar' };
+  document.getElementById('faseLabel').textContent = labels[fase] || '';
+}
+
+function log(tekst, kleur) {
+  const el = document.getElementById('logSectie');
+  const item = document.createElement('div');
+  item.className = 'log-item' + (kleur ? ` log-${kleur}` : '');
+  item.textContent = tekst;
+  el.appendChild(item);
+  el.scrollTop = el.scrollHeight;
+}
+</script>
+</body>
+</html>
