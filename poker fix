@@ -1,0 +1,1225 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Met het Mes op Tafel</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700;900&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  :root {
+    --groen: #1a3a2a; --groen-licht: #254d39; --groen-vilt: #2a5240;
+    --hout: #2c1810; --hout-licht: #4a2c1a;
+    --goud: #c9a227; --goud-licht: #e8c050;
+    --creme: #f5e6c8; --creme-donker: #d4c19a;
+    --rood: #8b1a1a; --rood-licht: #b52222; --wit: #fff8f0;
+  }
+  body {
+    font-family: 'Inter', sans-serif;
+    background: var(--hout);
+    background-image:
+      repeating-linear-gradient(90deg,transparent,transparent 60px,rgba(0,0,0,.04) 60px,rgba(0,0,0,.04) 61px),
+      repeating-linear-gradient(0deg,transparent,transparent 60px,rgba(0,0,0,.04) 60px,rgba(0,0,0,.04) 61px);
+    min-height: 100vh; display:flex; flex-direction:column; align-items:center;
+    color:var(--creme); padding:0 0 3rem;
+  }
+  header {
+    width:100%; text-align:center; padding:1.4rem 1rem 1rem;
+    background:linear-gradient(180deg,#1a0e08 0%,var(--hout) 100%);
+    border-bottom:3px solid var(--goud); margin-bottom:1.5rem;
+  }
+  header h1 { font-family:'Playfair Display',serif; font-size:clamp(1.4rem,5vw,2.5rem); color:var(--goud); letter-spacing:.05em; text-shadow:0 2px 8px rgba(0,0,0,.6); }
+  header h1 span { color:var(--creme); }
+  .tafel { width:100%; max-width:900px; padding:0 1rem; }
+
+  /* ── SCHERMEN ── */
+  .scherm { display:none; } .scherm.actief { display:block; }
+
+  /* ── LOBBY ── */
+  .lobby-box { max-width:480px; margin:0 auto; padding:1.5rem 0; }
+  .lobby-box h2 { font-family:'Playfair Display',serif; color:var(--goud); font-size:1.5rem; margin-bottom:1rem; text-align:center; }
+  .form-groep { margin-bottom:1rem; }
+  .form-groep label { display:block; font-size:.75rem; text-transform:uppercase; letter-spacing:.1em; color:var(--creme-donker); margin-bottom:.4rem; }
+  .form-input {
+    width:100%; background:var(--groen); border:1.5px solid rgba(201,162,39,.4);
+    border-radius:8px; color:var(--creme); font-family:'Inter',sans-serif;
+    font-size:1rem; padding:.6rem .85rem;
+  }
+  .form-input:focus { outline:none; border-color:var(--goud); }
+  .divider { text-align:center; color:var(--creme-donker); font-size:.8rem; margin:1.2rem 0; position:relative; }
+  .divider::before,.divider::after { content:''; position:absolute; top:50%; width:40%; height:1px; background:rgba(255,255,255,.1); }
+  .divider::before { left:0; } .divider::after { right:0; }
+
+  /* ── WACHTKAMER ── */
+  .kamer-box { max-width:540px; margin:0 auto; padding:1rem 0; }
+  .room-code-display {
+    text-align:center; background:var(--groen); border:2px dashed var(--goud);
+    border-radius:14px; padding:1.2rem; margin-bottom:1.2rem;
+  }
+  .room-code-display .label { font-size:.7rem; text-transform:uppercase; letter-spacing:.15em; color:var(--creme-donker); margin-bottom:.3rem; }
+  .room-code-display .code { font-family:'Playfair Display',serif; font-size:3rem; color:var(--goud); letter-spacing:.25em; line-height:1; }
+  .spelers-lijst { background:var(--groen); border-radius:12px; padding:1rem; margin-bottom:1rem; border:1px solid rgba(201,162,39,.25); }
+  .spelers-lijst h3 { font-size:.7rem; text-transform:uppercase; letter-spacing:.12em; color:var(--creme-donker); margin-bottom:.7rem; }
+  .speler-rij { display:flex; align-items:center; gap:.6rem; padding:.4rem 0; border-bottom:1px solid rgba(255,255,255,.05); font-size:.9rem; }
+  .speler-rij:last-child { border-bottom:none; }
+  .speler-rij .dot { width:8px; height:8px; border-radius:50%; background:var(--goud); flex-shrink:0; }
+  .speler-rij .host-badge { font-size:.6rem; background:var(--goud); color:var(--hout); border-radius:20px; padding:1px 6px; font-weight:700; }
+
+  /* ── SCOREBORD ── */
+  .scorebord { display:grid; grid-template-columns:repeat(auto-fill,minmax(130px,1fr)); gap:.6rem; margin-bottom:1rem; }
+  .speler-kaart {
+    background:var(--groen); border:2px solid var(--groen-licht);
+    border-radius:12px; padding:.65rem .75rem; text-align:center; transition:border-color .3s;
+  }
+  .speler-kaart.gevouwen { opacity:.4; }
+  .speler-kaart.jij { border-color:#4a7c6a; }
+  .speler-kaart.aan-beurt { border-color:var(--goud); box-shadow:0 0 0 3px rgba(201,162,39,.2); animation:pulse 1.5s infinite; }
+  @keyframes pulse { 0%,100%{box-shadow:0 0 0 3px rgba(201,162,39,.2);} 50%{box-shadow:0 0 0 6px rgba(201,162,39,.05);} }
+  .speler-naam { font-size:.65rem; text-transform:uppercase; letter-spacing:.12em; color:var(--creme-donker); margin-bottom:.15rem; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .speler-fiches { font-family:'Playfair Display',serif; font-size:1.35rem; color:var(--goud); font-weight:700; }
+  .speler-sub { font-size:.6rem; color:var(--creme-donker); }
+  .speler-score { margin-top:.25rem; min-height:1.1rem; }
+  .badge { display:inline-block; font-size:.6rem; font-weight:600; border-radius:20px; padding:2px 7px; }
+  .badge-goud { background:var(--goud); color:var(--hout); }
+  .badge-rood { background:var(--rood); color:var(--creme); }
+  .badge-groen { background:#2e7d32; color:#c8e6c9; }
+  .badge-grijs { background:rgba(255,255,255,.1); color:var(--creme-donker); }
+  .badge-blauw { background:#1565c0; color:#bbdefb; }
+
+  /* ── POT ── */
+  .pot-rij { text-align:center; margin-bottom:1rem; }
+  .pot-sectie { display:inline-block; background:rgba(201,162,39,.12); border:1px solid rgba(201,162,39,.3); border-radius:50px; padding:.4rem 2rem; }
+  .pot-label { font-size:.68rem; text-transform:uppercase; letter-spacing:.12em; color:var(--creme-donker); }
+  .pot-waarde { font-family:'Playfair Display',serif; font-size:1.9rem; color:var(--goud-licht); font-weight:700; }
+
+  /* ── TIMER BALK ── */
+  .timer-balk-wrapper { margin-bottom:.9rem; }
+  .timer-info { display:flex; justify-content:space-between; font-size:.7rem; color:var(--creme-donker); margin-bottom:.3rem; }
+  .timer-balk { height:6px; background:rgba(255,255,255,.1); border-radius:3px; overflow:hidden; }
+  .timer-fill { height:100%; background:var(--goud); border-radius:3px; transition:width .1s linear, background .3s; }
+  .timer-fill.kritiek { background:var(--rood-licht); }
+  .fase-label { text-align:center; font-size:.7rem; text-transform:uppercase; letter-spacing:.14em; color:var(--goud); margin-bottom:.8rem; }
+
+  /* ── VRAAGKAART ── */
+  .vraag-kaart { background:var(--groen-vilt); border:2px solid rgba(201,162,39,.35); border-radius:16px; padding:1.4rem; margin-bottom:1rem; }
+  .vraag-nr { font-size:.65rem; text-transform:uppercase; letter-spacing:.15em; color:var(--creme-donker); margin-bottom:.4rem; }
+  .vraag-tekst { font-family:'Playfair Display',serif; font-size:clamp(.95rem,3vw,1.25rem); color:var(--wit); line-height:1.5; margin-bottom:1rem; }
+  .opties { display:grid; grid-template-columns:1fr 1fr; gap:.55rem; }
+  .optie-btn {
+    background:var(--groen); border:1.5px solid rgba(201,162,39,.3); border-radius:8px;
+    color:var(--creme); font-family:'Inter',sans-serif; font-size:.875rem;
+    padding:.65rem .85rem; cursor:pointer; text-align:left; line-height:1.3;
+    transition:background .15s, border-color .15s;
+  }
+  .optie-btn:hover:not(:disabled) { background:#2a5240; border-color:var(--goud); }
+  .optie-btn:disabled { cursor:default; }
+  .optie-btn.gekozen { border-color:var(--goud); background:#2a5240; }
+  .optie-btn.correct { background:#1b4d1f; border-color:#4caf50; color:#c8e6c9; }
+  .optie-btn.fout { background:#4a1010; border-color:var(--rood); color:#ffcdd2; }
+  .optie-btn.gemist { background:#1b4d1f; border-color:#4caf50; opacity:.75; }
+  .wacht-bericht { text-align:center; color:var(--creme-donker); font-size:.85rem; font-style:italic; padding:.8rem 0; }
+
+  /* ── POKER PANEEL ── */
+  .poker-paneel { background:var(--hout-licht); border:2px solid var(--goud); border-radius:16px; padding:1.25rem; margin-bottom:1rem; }
+  .poker-paneel h3 { font-family:'Playfair Display',serif; font-size:1.1rem; color:var(--goud); text-align:center; margin-bottom:.3rem; }
+  .poker-sub { font-size:.8rem; color:var(--creme-donker); text-align:center; margin-bottom:1rem; }
+  .poker-controls { display:flex; gap:.5rem; align-items:center; flex-wrap:wrap; justify-content:center; }
+  .inzet-input {
+    background:var(--groen); border:1.5px solid var(--goud); border-radius:8px;
+    color:var(--creme); font-family:'Playfair Display',serif; font-size:1.1rem;
+    width:100px; padding:.5rem .6rem; text-align:center;
+  }
+  .inzet-input:focus { outline:none; border-color:var(--goud-licht); }
+
+  /* ── KNOPPEN ── */
+  .btn { font-family:'Inter',sans-serif; font-size:.85rem; font-weight:600; border-radius:8px; padding:.55rem 1.1rem; cursor:pointer; border:2px solid transparent; transition:opacity .15s,transform .1s; }
+  .btn:active { transform:scale(.97); }
+  .btn:disabled { opacity:.35; cursor:default; }
+  .btn-goud { background:var(--goud); color:var(--hout); border-color:var(--goud); }
+  .btn-goud:hover:not(:disabled) { background:var(--goud-licht); }
+  .btn-rood { background:var(--rood); color:var(--creme); border-color:var(--rood); }
+  .btn-rood:hover:not(:disabled) { background:var(--rood-licht); }
+  .btn-grijs { background:transparent; color:var(--creme-donker); border-color:rgba(255,255,255,.2); }
+  .btn-grijs:hover:not(:disabled) { border-color:var(--creme-donker); color:var(--creme); }
+  .btn-groot { font-size:1rem; padding:.75rem 2rem; border-radius:10px; }
+  .btn-rij { text-align:center; margin-bottom:1rem; display:flex; gap:.6rem; justify-content:center; flex-wrap:wrap; }
+
+  /* ── ONTHULLING ── */
+  .onthulling-kaart { background:var(--groen); border:2px solid rgba(201,162,39,.4); border-radius:14px; padding:1.2rem; margin-bottom:1rem; }
+  .onthulling-kaart h3 { font-family:'Playfair Display',serif; color:var(--goud); font-size:1.1rem; margin-bottom:.8rem; text-align:center; }
+  .speler-onthulling { display:flex; justify-content:space-between; align-items:center; padding:.4rem 0; border-bottom:1px solid rgba(255,255,255,.07); font-size:.85rem; }
+  .speler-onthulling:last-child { border-bottom:none; }
+
+  /* ── SHOOTOUT ── */
+  .shootout-paneel { background:var(--hout-licht); border:2px solid var(--goud); border-radius:16px; padding:1.4rem; margin-bottom:1rem; }
+  .shootout-label { font-family:'Playfair Display',serif; font-size:1.15rem; color:var(--goud); text-align:center; margin-bottom:.9rem; }
+  .shootout-timer-rij { display:flex; align-items:center; gap:10px; margin-bottom:1rem; }
+  .shootout-timer-balk { flex:1; height:8px; background:rgba(255,255,255,.1); border-radius:4px; overflow:hidden; }
+  .shootout-timer-fill { height:100%; width:100%; background:var(--goud); border-radius:4px; transition:width .1s linear,background .3s; }
+  .shootout-timer-fill.kritiek { background:var(--rood-licht); }
+  .shootout-timer-getal { font-family:'Playfair Display',serif; font-size:1.2rem; color:var(--goud); min-width:1.5rem; text-align:right; }
+  .shootout-uitslag { margin-top:1rem; text-align:center; font-family:'Playfair Display',serif; font-size:1.1rem; color:var(--goud); line-height:1.6; }
+
+  /* ── LOG ── */
+  .log-sectie { background:rgba(0,0,0,.3); border-radius:10px; padding:.7rem 1rem; max-height:140px; overflow-y:auto; margin-bottom:1rem; font-size:.77rem; color:var(--creme-donker); border:1px solid rgba(255,255,255,.06); }
+  .log-item { padding:.16rem 0; border-bottom:1px solid rgba(255,255,255,.04); line-height:1.45; }
+  .log-item:last-child { border-bottom:none; }
+  .log-goud { color:var(--goud-licht); font-weight:600; }
+  .log-rood { color:#ef9a9a; }
+  .log-groen { color:#a5d6a7; }
+
+  /* ── EINDE ── */
+  .einde-box { text-align:center; padding:2rem 1rem; }
+  .einde-box h2 { font-family:'Playfair Display',serif; font-size:2.2rem; color:var(--goud); margin-bottom:.5rem; }
+  .einde-box p { color:var(--creme-donker); margin-bottom:1.5rem; }
+
+  /* ── ERROR ── */
+  .error-balk { background:rgba(139,26,26,.5); border:1px solid var(--rood); border-radius:8px; padding:.6rem 1rem; font-size:.82rem; color:#ffcdd2; margin-bottom:1rem; display:none; }
+
+  @media(max-width:480px) {
+    .opties { grid-template-columns:1fr; }
+    .poker-controls { flex-direction:column; }
+    .scorebord { grid-template-columns:repeat(2,1fr); }
+  }
+</style>
+</head>
+<body>
+<header><h1>🔪 Met het <span>Mes</span> op <span>Tafel</span> 🔪</h1></header>
+
+<div class="tafel">
+  <div class="error-balk" id="errorBalk"></div>
+
+  <!-- STARTSCHERM -->
+  <div class="scherm actief" id="startScherm">
+    <div class="lobby-box">
+      <h2>Spel starten</h2>
+      <div class="form-groep">
+        <label>Jouw naam</label>
+        <input class="form-input" id="inputNaam" type="text" placeholder="bijv. Jan" maxlength="20">
+      </div>
+      <button class="btn btn-goud btn-groot" style="width:100%;margin-bottom:1rem" onclick="maakKamer()">🏠 Maak een kamer aan</button>
+      <div class="divider">of doe mee aan een bestaande kamer</div>
+      <div class="form-groep" style="margin-top:1.2rem">
+        <label>Kamercode (4 cijfers)</label>
+        <input class="form-input" id="inputCode" type="text" placeholder="bijv. 4271" maxlength="4" style="letter-spacing:.3em;font-size:1.3rem;text-align:center">
+      </div>
+      <button class="btn btn-grijs btn-groot" style="width:100%" onclick="doeGemee()">▶ Doe mee</button>
+    </div>
+  </div>
+
+  <!-- WACHTKAMER -->
+  <div class="scherm" id="wachtkamerScherm">
+    <div class="kamer-box">
+      <div class="room-code-display">
+        <div class="label">Kamercode — deel dit met andere spelers</div>
+        <div class="code" id="roomCodeDisplay">----</div>
+      </div>
+      <div class="spelers-lijst">
+        <h3>Spelers (<span id="aantalSpelers">0</span>/8)</h3>
+        <div id="spelersLijst"></div>
+      </div>
+      <div id="hostControls" style="display:none">
+        <p style="font-size:.8rem;color:var(--creme-donker);text-align:center;margin-bottom:.8rem">Wacht tot iedereen klaar is, start dan het spel (minimaal 2 spelers).</p>
+        <div class="btn-rij"><button class="btn btn-goud btn-groot" id="startSpelBtn" onclick="hostStartSpel()">Spel starten</button></div>
+      </div>
+      <div id="guestWacht" style="display:none;text-align:center;color:var(--creme-donker);font-size:.85rem;font-style:italic;padding:.5rem 0">
+        Wachten tot de host het spel start…
+      </div>
+    </div>
+  </div>
+
+  <!-- SPELSCHERM -->
+  <div class="scherm" id="spelScherm">
+    <div class="scorebord" id="scorebord"></div>
+    <div class="pot-rij"><div class="pot-sectie"><div class="pot-label">Pot 🏆</div><div class="pot-waarde" id="potWeergave">0</div></div></div>
+    <div class="fase-label" id="faseLabel"></div>
+
+    <!-- Timer -->
+    <div class="timer-balk-wrapper" id="timerWrapper" style="display:none">
+      <div class="timer-info"><span id="timerFase"></span><span id="timerGetal"></span></div>
+      <div class="timer-balk"><div class="timer-fill" id="timerFill"></div></div>
+    </div>
+
+    <!-- Vraagkaart -->
+    <div class="vraag-kaart" id="vraagKaart" style="display:none">
+      <div class="vraag-nr" id="vraagNr"></div>
+      <div class="vraag-tekst" id="vraagTekst"></div>
+      <div class="opties" id="optiesGrid"></div>
+      <div class="wacht-bericht" id="vraagWachtBericht" style="display:none"></div>
+    </div>
+
+    <!-- Poker paneel -->
+    <div class="poker-paneel" id="pokerPaneel" style="display:none">
+      <h3>🃏 Pokerronde</h3>
+      <div class="poker-sub" id="pokerSub"></div>
+      <div id="pokerInhoud"></div>
+    </div>
+
+    <!-- Onthulling scores -->
+    <div class="onthulling-kaart" id="onthullingKaart" style="display:none">
+      <h3 id="onthullingTitel">— Scores —</h3>
+      <div id="onthullingInhoud"></div>
+    </div>
+
+    <!-- Shootout -->
+    <div class="shootout-paneel" id="shootoutPaneel" style="display:none">
+      <div class="shootout-label">⚡ Shoot-out! Wie is het snelst?</div>
+      <div class="vraag-tekst" id="shootoutVraagTekst" style="text-align:center;margin-bottom:1rem"></div>
+      <div class="shootout-timer-rij">
+        <div class="shootout-timer-balk"><div class="shootout-timer-fill" id="shootoutFill"></div></div>
+        <div class="shootout-timer-getal" id="shootoutGetal">7</div>
+      </div>
+      <div class="opties" id="shootoutOpties"></div>
+      <div class="shootout-uitslag" id="shootoutUitslag" style="display:none"></div>
+    </div>
+
+    <!-- Log -->
+    <div class="log-sectie" id="logSectie"></div>
+
+    <!-- Actie knoppen -->
+    <div class="btn-rij" id="actieBtnRij" style="display:none">
+      <button class="btn btn-goud btn-groot" id="actieBtn" onclick="hostActie()"></button>
+    </div>
+  </div>
+
+  <!-- EINDESCHERM -->
+  <div class="scherm" id="eindeScherm">
+    <div class="einde-box">
+      <h2 id="eindeTitel"></h2>
+      <p id="eindeUitleg"></p>
+      <button class="btn btn-goud btn-groot" onclick="location.reload()">Nieuw spel</button>
+    </div>
+  </div>
+</div>
+
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/12.14.0/firebase-app.js";
+import { getDatabase, ref, set, get, update, onValue, push, serverTimestamp, off }
+  from "https://www.gstatic.com/firebasejs/12.14.0/firebase-database.js";
+
+// ── FIREBASE CONFIG ──────────────────────────────────────────
+const app = initializeApp({
+  apiKey: "AIzaSyB-GR5j5tTrTljNzItn7HiM6FaWusoHnMQ",
+  authDomain: "mesoptafel-17866.firebaseapp.com",
+  databaseURL: "https://mesoptafel-17866-default-rtdb.europe-west1.firebasedatabase.app",
+  projectId: "mesoptafel-17866",
+  storageBucket: "mesoptafel-17866.firebasestorage.app",
+  messagingSenderId: "304366632189",
+  appId: "1:304366632189:web:20c8e1eff9c252d3ccd294"
+});
+const db = getDatabase(app);
+
+// ── VRAGEN ──────────────────────────────────────────────────
+const VRAGEN_BANK = [
+  { vraag:"Welk land heeft de langste kustlijn ter wereld?", opties:["Australië","Canada","Noorwegen","Rusland"], correct:1 },
+  { vraag:"Hoeveel maanden is een olifant gemiddeld drachtig?", opties:["12 maanden","18 maanden","22 maanden","28 maanden"], correct:2 },
+  { vraag:"Welk element heeft het scheikundig symbool 'Au'?", opties:["Zilver","Aluminium","Goud","Argon"], correct:2 },
+  { vraag:"In welk jaar werd de Berlijnse Muur gebouwd?", opties:["1953","1957","1961","1968"], correct:2 },
+  { vraag:"Welke planeet heeft de meeste manen?", opties:["Jupiter","Saturnus","Uranus","Neptunus"], correct:1 },
+  { vraag:"Hoe heet de kleinste bot in het menselijk lichaam?", opties:["Hamer","Aambeeld","Stijgbeugel","Zeefbeen"], correct:2 },
+  { vraag:"Welk land produceert de meeste cacao ter wereld?", opties:["België","Ghana","Zwitserland","Ivoorkust"], correct:3 },
+  { vraag:"Wat is de snelheid van geluid bij 20°C?", opties:["299 m/s","343 m/s","412 m/s","500 m/s"], correct:1 },
+  { vraag:"Wie schreef de roman 'De Aanslag'?", opties:["Jan Wolkers","Harry Mulisch","W.F. Hermans","Maarten 't Hart"], correct:1 },
+  { vraag:"Hoeveel strepen heeft de Amerikaanse vlag?", opties:["11","12","13","14"], correct:2 },
+  { vraag:"In welke stad staat de Sagrada Família?", opties:["Madrid","Valencia","Sevilla","Barcelona"], correct:3 },
+  { vraag:"Wat is de hoofdstad van Australië?", opties:["Sydney","Melbourne","Canberra","Brisbane"], correct:2 },
+  { vraag:"Hoeveel ogen heeft een spin?", opties:["4","6","8","10"], correct:2 },
+  { vraag:"Welk land heeft de meeste UNESCO Werelderfgoedsites?", opties:["China","Italië","Spanje","India"], correct:1 },
+  { vraag:"Hoe heet de snelste landvogel ter wereld?", opties:["Struisvogel","Emoe","Nandoe","Rhea"], correct:0 },
+  { vraag:"Welk getal is een priemgetal?", opties:["51","57","61","87"], correct:2 },
+  { vraag:"Hoeveel tanden heeft een volwassen mens?", opties:["28","30","32","34"], correct:2 },
+  { vraag:"Welke rivier is de langste ter wereld?", opties:["Amazone","Nijl","Yangtze","Mississippi"], correct:1 },
+  { vraag:"In welk land ligt de Kilimanjaro?", opties:["Kenia","Ethiopië","Tanzania","Uganda"], correct:2 },
+  { vraag:"Hoeveel knooppunten heeft een voetbal (standaard)?", opties:["12","20","32","60"], correct:2 },
+];
+
+// ── STAAT ───────────────────────────────────────────────────
+let roomCode = null;
+let myId = null;
+let myName = null;
+let isHost = false;
+let gameRef = null;
+let listeners = [];
+
+let localState = {};  // laatste snapshot van Firebase
+let timerInterval = null;
+let shootoutTimer = null;
+let shootoutAfgelopen = false;
+let heeftIngezet = false;
+let lokaleVraagIdx = 0;   // elke speler navigeert zelf door de vragen
+
+// ── HELPERS ─────────────────────────────────────────────────
+function toonError(msg) {
+  const el = document.getElementById('errorBalk');
+  el.textContent = msg; el.style.display = 'block';
+  setTimeout(() => el.style.display = 'none', 4000);
+}
+function log(tekst, kleur) {
+  const el = document.getElementById('logSectie');
+  const item = document.createElement('div');
+  item.className = 'log-item' + (kleur ? ` log-${kleur}` : '');
+  item.textContent = tekst; el.appendChild(item);
+  el.scrollTop = el.scrollHeight;
+}
+function toonScherm(id) {
+  document.querySelectorAll('.scherm').forEach(s => s.classList.remove('actief'));
+  document.getElementById(id).classList.add('actief');
+}
+function maakId() { return Math.random().toString(36).substr(2,9); }
+function maakRoomCode() { return String(Math.floor(1000 + Math.random() * 9000)); }
+function kiesVragen(n) {
+  const pool = [...VRAGEN_BANK].sort(() => Math.random() - .5);
+  return pool.slice(0, n);
+}
+function spelersArray(players) {
+  return Object.entries(players || {}).map(([id, p]) => ({ id, ...p }));
+}
+function activeSpelers(players) {
+  return spelersArray(players).filter(p => p.fiches > 0 && !p.uitgevallen);
+}
+// Firebase Realtime Database slaat JS-arrays soms op als objecten met numerieke keys
+// (vooral als er "gaten" in zitten). Deze helper zet alles altijd terug om naar een echte array.
+function alsArray(waarde) {
+  if (Array.isArray(waarde)) return waarde;
+  if (waarde && typeof waarde === 'object') return Object.values(waarde);
+  return [];
+}
+
+// ── LOBBY ────────────────────────────────────────────────────
+window.maakKamer = async function() {
+  const naam = document.getElementById('inputNaam').value.trim();
+  if (!naam) { toonError('Vul eerst je naam in.'); return; }
+  myName = naam; myId = maakId(); isHost = true;
+  roomCode = maakRoomCode();
+  gameRef = ref(db, `games/${roomCode}`);
+
+  await set(gameRef, {
+    status: 'lobby',
+    host: myId,
+    pot: 0,
+    huidigeBet: 0,
+    ronde: 1,
+    players: {
+      [myId]: { naam, fiches: 750, gevouwen: false, antwoordenGoed: 0,
+                 inzetBedrag: 0, uitgevallen: false, isHost: true, klaar: false }
+    }
+  });
+
+  document.getElementById('roomCodeDisplay').textContent = roomCode;
+  document.getElementById('hostControls').style.display = 'block';
+  document.getElementById('guestWacht').style.display = 'none';
+  toonScherm('wachtkamerScherm');
+  luisterWachtkamer();
+};
+
+window.doeGemee = async function() {
+  const naam = document.getElementById('inputNaam').value.trim();
+  const code = document.getElementById('inputCode').value.trim();
+  if (!naam) { toonError('Vul je naam in.'); return; }
+  if (code.length !== 4) { toonError('Vul een geldige 4-cijferige code in.'); return; }
+
+  myName = naam; myId = maakId(); isHost = false;
+  roomCode = code;
+  gameRef = ref(db, `games/${roomCode}`);
+
+  const snap = await get(gameRef);
+  if (!snap.exists()) { toonError('Kamer niet gevonden. Controleer de code.'); return; }
+  const data = snap.val();
+  if (data.status !== 'lobby') { toonError('Dit spel is al begonnen.'); return; }
+  const aantal = Object.keys(data.players || {}).length;
+  if (aantal >= 8) { toonError('De kamer is vol (max 8 spelers).'); return; }
+
+  await update(ref(db, `games/${roomCode}/players/${myId}`), {
+    naam, fiches: 750, gevouwen: false, antwoordenGoed: 0,
+    inzetBedrag: 0, uitgevallen: false, isHost: false, klaar: false
+  });
+
+  document.getElementById('roomCodeDisplay').textContent = roomCode;
+  document.getElementById('hostControls').style.display = 'none';
+  document.getElementById('guestWacht').style.display = 'block';
+  toonScherm('wachtkamerScherm');
+  luisterWachtkamer();
+};
+
+function luisterWachtkamer() {
+  const l = onValue(gameRef, snap => {
+    if (!snap.exists()) return;
+    const data = snap.val();
+    const spelers = spelersArray(data.players);
+    document.getElementById('aantalSpelers').textContent = spelers.length;
+
+    const lijst = document.getElementById('spelersLijst');
+    lijst.innerHTML = '';
+    spelers.forEach(s => {
+      const rij = document.createElement('div');
+      rij.className = 'speler-rij';
+      rij.innerHTML = `<div class="dot"></div><span>${s.naam}${s.isHost ? ' <span class="host-badge">HOST</span>' : ''}</span>`;
+      lijst.appendChild(rij);
+    });
+
+    const btn = document.getElementById('startSpelBtn');
+    if (btn) btn.disabled = spelers.length < 2;
+
+    if (data.status === 'questions') {
+      off(gameRef);
+      toonScherm('spelScherm');
+      luisterSpel();
+    }
+  });
+  listeners.push(l);
+}
+
+window.hostStartSpel = async function() {
+  const snap = await get(gameRef);
+  const data = snap.val();
+  const vragen = kiesVragen(4);
+  const startTime = Date.now() + 3000; // 3 sec grace
+  lokaleVraagIdx = 0;
+  await update(gameRef, {
+    status: 'questions',
+    vragen,
+    questionDeadline: startTime + 90000, // 1.5 min totaal voor alle 4 vragen
+    pokerBeurt: null,
+    huidigeBet: 0,
+    pot: data.pot || 0,
+  });
+  // Reset alle speler-antwoorden
+  const updates = {};
+  Object.keys(data.players).forEach(pid => {
+    updates[`games/${roomCode}/players/${pid}/antwoordenGoed`] = 0;
+    updates[`games/${roomCode}/players/${pid}/antwoorden`] = {};
+    updates[`games/${roomCode}/players/${pid}/gevouwen`] = false;
+    updates[`games/${roomCode}/players/${pid}/inzetBedrag`] = 0;
+    updates[`games/${roomCode}/players/${pid}/klaar`] = false;
+  });
+  await update(ref(db), updates);
+};
+
+// ── SPEL LUISTEREN ──────────────────────────────────────────
+function luisterSpel() {
+  const l = onValue(gameRef, snap => {
+    if (!snap.exists()) return;
+    localState = snap.val();
+    verwerkGameState(localState);
+  });
+  listeners.push(l);
+}
+
+let prevStatus = null;
+function verwerkGameState(data) {
+  updateScoreBord(data);
+  updatePot(data.pot || 0);
+
+  const status = data.status;
+  document.getElementById('faseLabel').textContent = faseNaam(status);
+
+  // Verberg alles
+  ['vraagKaart','pokerPaneel','onthullingKaart','shootoutPaneel'].forEach(id =>
+    document.getElementById(id).style.display = 'none');
+  document.getElementById('actieBtnRij').style.display = 'none';
+
+  if (status === 'questions') {
+    if (prevStatus !== 'questions') lokaleVraagIdx = 0;
+    verwerkVragenFase(data);
+  }
+  else if (status === 'poker1') verwerkPokerFase(data, 1);
+  else if (status === 'scores') verwerkScoresFase(data);
+  else if (status === 'poker2') verwerkPokerFase(data, 2);
+  else if (status === 'shootout') verwerkShootout(data);
+  else if (status === 'lobby_next') verwerkLobbyNext(data);
+  else if (status === 'done') eindeSpel(data);
+
+  prevStatus = status;
+}
+
+function faseNaam(status) {
+  return { questions:'Fase 1 — De vragen', poker1:'Fase 2 — Inzetronde 1',
+           scores:'Fase 3 — Scores onthuld', poker2:'Fase 4 — Inzetronde 2',
+           shootout:'⚡ Shoot-out!', done:'Klaar' }[status] || '';
+}
+
+// ── VRAGENFASE ──────────────────────────────────────────────
+function verwerkVragenFase(data) {
+  const vragen = data.vragen || [];
+  const deadline = data.questionDeadline;
+
+  // Timer start eenmalig (check of al lopend via timerInterval)
+  startTimer(deadline, '⏱ Tijd over voor alle vragen', () => {
+    if (isHost) hostNaVragen(localState);
+  });
+
+  // Check of alle spelers alle vragen beantwoord hebben → host triggert door
+  if (isHost) {
+    const players = spelersArray(data.players).filter(p => !p.uitgevallen);
+    const alleKlaar = players.every(p =>
+      Object.keys(p.antwoorden || {}).length >= vragen.length
+    );
+    if (alleKlaar) { hostNaVragen(data); return; }
+  }
+
+  tekenHuidigeVraag(data);
+}
+
+function tekenHuidigeVraag(data) {
+  const vragen = data.vragen || [];
+  // Zorg dat lokaleVraagIdx niet verder is dan beantwoorde vragen
+  const mijnAntwoorden = (data.players[myId]?.antwoorden) || {};
+
+  if (lokaleVraagIdx >= vragen.length) {
+    // Alle vragen beantwoord — wachtscherm
+    document.getElementById('vraagKaart').style.display = 'block';
+    document.getElementById('vraagNr').textContent = 'Alle vragen beantwoord!';
+    document.getElementById('vraagTekst').textContent = 'Wacht tot de tijd om is of iedereen klaar is…';
+    document.getElementById('optiesGrid').innerHTML = '';
+    document.getElementById('vraagWachtBericht').style.display = 'none';
+    document.getElementById('actieBtnRij').style.display = 'none';
+    return;
+  }
+
+  const vraag = vragen[lokaleVraagIdx];
+  const alGeantwoord = mijnAntwoorden[lokaleVraagIdx] !== undefined;
+
+  document.getElementById('vraagKaart').style.display = 'block';
+  document.getElementById('vraagNr').textContent =
+    `Vraag ${lokaleVraagIdx + 1} van ${vragen.length}`;
+  document.getElementById('vraagTekst').textContent = vraag.vraag;
+  document.getElementById('vraagWachtBericht').style.display = 'none';
+
+  const grid = document.getElementById('optiesGrid');
+  grid.innerHTML = '';
+  vraag.opties.forEach((opt, i) => {
+    const btn = document.createElement('button');
+    btn.className = 'optie-btn';
+    btn.textContent = `${['A','B','C','D'][i]}. ${opt}`;
+    if (alGeantwoord) {
+      btn.disabled = true;
+      if (mijnAntwoorden[lokaleVraagIdx] === i) btn.classList.add('gekozen');
+    } else {
+      btn.onclick = () => slaAntwoordOp(lokaleVraagIdx, i, vraag.correct, data);
+    }
+    grid.appendChild(btn);
+  });
+
+  // Toon "Volgende vraag" knop als al geantwoord
+  const actiRij = document.getElementById('actieBtnRij');
+  const actieBtn = document.getElementById('actieBtn');
+  if (alGeantwoord && lokaleVraagIdx < vragen.length - 1) {
+    actiRij.style.display = 'flex';
+    actieBtn.textContent = 'Volgende vraag →';
+    actieBtn.className = 'btn btn-goud';
+    actieBtn.onclick = () => {
+      lokaleVraagIdx++;
+      tekenHuidigeVraag(localState);
+    };
+  } else if (alGeantwoord && lokaleVraagIdx >= vragen.length - 1) {
+    actiRij.style.display = 'none'; // Laatste vraag beantwoord — wacht op poker
+  } else {
+    actiRij.style.display = 'none';
+  }
+}
+
+async function slaAntwoordOp(vraagIdx, keuze, correctIdx, data) {
+  const btns = document.querySelectorAll('#optiesGrid .optie-btn');
+  btns.forEach(b => b.disabled = true);
+  btns[keuze].classList.add('gekozen');
+
+  const isGoed = keuze === correctIdx;
+  const updates = {};
+  updates[`games/${roomCode}/players/${myId}/antwoorden/${vraagIdx}`] = keuze;
+  if (isGoed) {
+    const huidig = localState.players[myId]?.antwoordenGoed || 0;
+    updates[`games/${roomCode}/players/${myId}/antwoordenGoed`] = huidig + 1;
+  }
+  await update(ref(db), updates);
+
+  // Toon "Volgende vraag" knop direct na antwoord
+  const vragen = data.vragen || [];
+  const actiRij = document.getElementById('actieBtnRij');
+  const actieBtn = document.getElementById('actieBtn');
+  if (vraagIdx < vragen.length - 1) {
+    actiRij.style.display = 'flex';
+    actieBtn.textContent = 'Volgende vraag →';
+    actieBtn.className = 'btn btn-goud';
+    actieBtn.onclick = () => {
+      lokaleVraagIdx++;
+      tekenHuidigeVraag(localState);
+    };
+  }
+  // Laatste vraag: knop blijft verborgen, wacht op timer/iedereen klaar
+}
+
+async function hostNaVragen(data) {
+  clearInterval(timerInterval);
+  // Bepaal poker beurt volgorde
+  const actief = activeSpelers(data.players);
+  const volgorde = actief.map(p => p.id);
+  await update(gameRef, {
+    status: 'poker1',
+    pokerVolgorde: volgorde,
+    pokerBeurtIdx: 0,
+    pokerBeurt: volgorde[0],
+    huidigeBet: 0,
+    pokerNogTeGaan: volgorde,   // alle spelers moeten nog een keuze maken
+    pokerDeadline: Date.now() + 30000,
+  });
+  const upd = {};
+  volgorde.forEach(pid => {
+    upd[`games/${roomCode}/players/${pid}/inzetBedrag`] = 0;
+    upd[`games/${roomCode}/players/${pid}/heeftVerhoogd`] = false;
+  });
+  await update(ref(db), upd);
+}
+
+// ── POKERFASE ───────────────────────────────────────────────
+function verwerkPokerFase(data, ronde) {
+  const pokerBeurt = data.pokerBeurt;
+  const deadline = data.pokerDeadline;
+  const jijAanDeBeurt = pokerBeurt === myId;
+  const huidigeBet = data.huidigeBet || 0;
+  const myData = data.players[myId] || {};
+
+  // Host: reactief checken of de speler die aan de beurt is al heeft gehandeld
+  // (gevouwen, of niet meer in pokerNogTeGaan) — zo niet wachten we, zo wel beurt doorschuiven.
+  if (isHost && pokerBeurt) {
+    const nogTeGaan = alsArray(data.pokerNogTeGaan);
+    const beurtSpelerData = data.players[pokerBeurt];
+    const heeftAlGehandeld = beurtSpelerData?.gevouwen || !nogTeGaan.includes(pokerBeurt);
+    if (heeftAlGehandeld) {
+      hostVolgendePokerBeurt(data, ronde);
+      // We laten de rest van de render toch doorlopen zodat de UI niet flikkert;
+      // de volgende snapshot (na de beurtwissel) rendert de juiste staat.
+    }
+  }
+
+  document.getElementById('pokerPaneel').style.display = 'block';
+  document.getElementById('pokerSub').textContent = ronde === 1
+    ? 'Inzetronde 1 — scores nog verborgen'
+    : 'Inzetronde 2 — iedereen kent de scores';
+
+  const spelerAanBeurt = spelersArray(data.players).find(p => p.id === pokerBeurt);
+  const naam = spelerAanBeurt?.naam || '?';
+
+  const inhoud = document.getElementById('pokerInhoud');
+
+  if (myData.gevouwen) {
+    inhoud.innerHTML = `<div class="wacht-bericht">Jij hebt gevouwen — kijk mee.</div>`;
+    startTimer(deadline, `Beurt van ${naam}`, () => {
+      if (isHost) hostPokerTimeout(data, ronde);
+    });
+    return;
+  }
+
+  if (!jijAanDeBeurt) {
+    inhoud.innerHTML = `<div class="wacht-bericht">⏳ Beurt van <strong>${naam}</strong>…</div>`;
+    startTimer(deadline, `Beurt van ${naam}`, () => {
+      if (isHost) hostPokerTimeout(data, ronde);
+    });
+    return;
+  }
+
+  // Jij bent aan de beurt
+  startTimer(deadline, 'Jouw beurt!', () => {
+    // Tijd verstreken: alleen de host voert de auto-vouw uit (voorkomt dubbele afhandeling)
+    if (isHost) hostPokerTimeout(data, ronde);
+  });
+
+  const inzetWaarde = Math.max(huidigeBet, 10);
+  const magNogVerhogen = !myData.heeftVerhoogd;
+  inhoud.innerHTML = `
+    <div style="font-size:.82rem;color:var(--creme-donker);text-align:center;margin-bottom:.9rem">
+      ${huidigeBet > 0 ? `Huidige inzet: <strong style="color:var(--goud)">${huidigeBet} fiches</strong>` : 'Nog geen inzet — jij opent.'}
+      ${ronde === 2 ? `<br>Jij had <strong style="color:var(--goud)">${myData.antwoordenGoed}/4</strong> goed` : ''}
+      ${!magNogVerhogen ? `<br><span style="color:var(--creme-donker)">Je hebt deze ronde al verhoogd — nog 1 keer per ronde mogelijk.</span>` : ''}
+    </div>
+    <div class="poker-controls">
+      <input type="number" class="inzet-input" id="inzetBedrag" min="1" max="${myData.fiches}" value="${Math.min(inzetWaarde, myData.fiches)}" step="5">
+      <button class="btn btn-goud" onclick="pokerActie('meegaan')">Meegaan</button>
+      <button class="btn btn-grijs" onclick="pokerActie('verhogen')" ${magNogVerhogen ? '' : 'disabled title="Je hebt deze ronde al verhoogd"'}>Verhogen</button>
+      <button class="btn btn-rood" onclick="pokerActie('vouwen')">Vouwen</button>
+    </div>
+    <div style="font-size:.7rem;color:var(--creme-donker);text-align:center;margin-top:.5rem">Jouw fiches: ${myData.fiches}</div>
+  `;
+}
+
+window.pokerActie = function(actie) {
+  const data = localState;
+  const ronde = data.status === 'poker1' ? 1 : 2;
+  const bedrag = parseInt(document.getElementById('inzetBedrag')?.value) || 0;
+  slaPokerActieOp(actie, bedrag, data, ronde);
+};
+
+async function slaPokerActieOp(actie, bedrag, data, ronde) {
+  if (heeftIngezet) return;
+  heeftIngezet = true;
+  clearInterval(timerInterval);
+
+  const myData = data.players[myId];
+  const huidigeBet = data.huidigeBet || 0;
+  const pot = data.pot || 0;
+  const volgorde = alsArray(data.pokerVolgorde);
+  const updates = {};
+  let werdVerhoogd = false;
+
+  if (actie === 'vouwen') {
+    updates[`games/${roomCode}/players/${myId}/gevouwen`] = true;
+    log(`Jij vouwt.`, 'rood');
+  } else if (actie === 'meegaan') {
+    const b = Math.min(Math.max(bedrag, huidigeBet || 1), myData.fiches);
+    const verschil = b - (myData.inzetBedrag || 0);
+    updates[`games/${roomCode}/players/${myId}/fiches`] = myData.fiches - verschil;
+    updates[`games/${roomCode}/players/${myId}/inzetBedrag`] = b;
+    updates[`games/${roomCode}/pot`] = pot + verschil;
+    if (b > huidigeBet) updates[`games/${roomCode}/huidigeBet`] = b;
+    log(`Jij gaat mee voor ${b} fiches.`, 'groen');
+  } else { // verhogen
+    if (myData.heeftVerhoogd) {
+      alert('Je hebt deze inzetronde al één keer verhoogd.');
+      heeftIngezet = false;
+      return;
+    }
+    const b = Math.min(bedrag, myData.fiches);
+    if (b <= huidigeBet && huidigeBet > 0) {
+      alert(`Verhogen moet meer zijn dan ${huidigeBet}.`);
+      heeftIngezet = false;
+      return;
+    }
+    const verschil = b - (myData.inzetBedrag || 0);
+    updates[`games/${roomCode}/players/${myId}/fiches`] = myData.fiches - verschil;
+    updates[`games/${roomCode}/players/${myId}/inzetBedrag`] = b;
+    updates[`games/${roomCode}/pot`] = pot + verschil;
+    updates[`games/${roomCode}/huidigeBet`] = b;
+    updates[`games/${roomCode}/players/${myId}/heeftVerhoogd`] = true;
+    werdVerhoogd = true;
+    log(`Jij verhoogt naar ${b} fiches!`, 'goud');
+  }
+
+  // Bepaal wie nog moet reageren deze inzetronde
+  const huidigeNogTeGaan = alsArray(data.pokerNogTeGaan).length ? alsArray(data.pokerNogTeGaan) : volgorde;
+  let nieuweNogTeGaan = huidigeNogTeGaan.filter(pid => pid !== myId);
+  if (werdVerhoogd) {
+    // Bij een verhoging moet iedereen die nog meedoet (behalve jij) opnieuw reageren
+    nieuweNogTeGaan = volgorde.filter(pid =>
+      pid !== myId &&
+      !data.players[pid]?.gevouwen &&
+      (data.players[pid]?.fiches ?? 0) > 0
+    );
+  }
+  updates[`games/${roomCode}/pokerNogTeGaan`] = nieuweNogTeGaan;
+
+  await update(ref(db), updates);
+
+  setTimeout(() => { heeftIngezet = false; }, 1000);
+}
+
+async function hostPokerTimeout(data, ronde) {
+  // Haal verse staat op: misschien heeft de speler net op tijd nog gehandeld
+  const versSnap = await get(gameRef);
+  const vers = versSnap.val();
+  const beurt = vers.pokerBeurt;
+  const nogTeGaan = alsArray(vers.pokerNogTeGaan);
+  const alGehandeld = vers.players[beurt]?.gevouwen || !nogTeGaan.includes(beurt);
+
+  if (beurt && !alGehandeld) {
+    // Speler heeft niets gedaan binnen de tijd — automatisch vouwen
+    await update(ref(db, `games/${roomCode}/players/${beurt}`), { gevouwen: true });
+  }
+  await hostVolgendePokerBeurt(vers, ronde);
+}
+
+let beurtWisselBezig = false;
+async function hostVolgendePokerBeurt(data, ronde) {
+  if (beurtWisselBezig) return; // voorkom dubbele gelijktijdige beurtwissel
+  beurtWisselBezig = true;
+  try {
+    // Haal de meest verse staat op (niet de mogelijk verouderde 'data')
+    const versSnap = await get(gameRef);
+    const vers = versSnap.val();
+    const volgorde = alsArray(vers.pokerVolgorde);
+    const nogTeGaan = alsArray(vers.pokerNogTeGaan);
+    const players = vers.players;
+    const huidigeBeurt = vers.pokerBeurt;
+
+    // Wie heeft nog fiches en heeft niet gevouwen, en moet nog reageren?
+    const wachtend = nogTeGaan.filter(pid =>
+      pid !== huidigeBeurt &&
+      !players[pid]?.gevouwen &&
+      (players[pid]?.fiches ?? 0) > 0
+    );
+
+    if (wachtend.length === 0) {
+      // Niemand hoeft nog te reageren — inzetronde is klaar
+      if (ronde === 1) {
+        await update(gameRef, { status: 'scores' });
+      } else {
+        await bepaalWinnaar();
+      }
+      return;
+    }
+
+    // Volgende speler = eerste in pokerVolgorde die nog in 'wachtend' staat
+    const huidigIdx = volgorde.indexOf(huidigeBeurt);
+    let volgende = null;
+    for (let stap = 1; stap <= volgorde.length; stap++) {
+      const kandidaat = volgorde[(huidigIdx + stap) % volgorde.length];
+      if (wachtend.includes(kandidaat)) { volgende = kandidaat; break; }
+    }
+    if (!volgende) volgende = wachtend[0];
+
+    await update(gameRef, {
+      pokerBeurt: volgende,
+      pokerDeadline: Date.now() + 30000,
+    });
+  } finally {
+    beurtWisselBezig = false;
+  }
+}
+
+// ── SCORESFASE ──────────────────────────────────────────────
+function verwerkScoresFase(data) {
+  document.getElementById('onthullingKaart').style.display = 'block';
+  document.getElementById('onthullingTitel').textContent = '— Scores onthuld —';
+
+  const spelers = spelersArray(data.players).filter(p => !p.uitgevallen);
+  let html = `<div style="font-size:.8rem;color:var(--creme-donker);text-align:center;margin-bottom:.7rem">Nu volgt nog een inzetronde!</div>`;
+  spelers.sort((a,b) => b.antwoordenGoed - a.antwoordenGoed).forEach(s => {
+    const jij = s.id === myId ? ' (jij)' : '';
+    const status = s.gevouwen
+      ? '<span class="badge badge-rood">Gevouwen</span>'
+      : `<span class="badge badge-groen">${s.antwoordenGoed}/4 goed</span>`;
+    html += `<div class="speler-onthulling"><span>👤 <strong>${s.naam}${jij}</strong></span><span>${status}</span></div>`;
+  });
+  document.getElementById('onthullingInhoud').innerHTML = html;
+
+  if (isHost) {
+    document.getElementById('actieBtnRij').style.display = 'flex';
+    const btn = document.getElementById('actieBtn');
+    btn.textContent = 'Inzetronde 2 starten →';
+    btn.className = 'btn btn-goud btn-groot';
+    btn.onclick = window.hostActie;   // overschrijf eventuele oude handler (bv. van de vragenfase)
+  } else {
+    document.getElementById('actieBtnRij').style.display = 'none';
+  }
+  log('— Scores onthuld! —', 'goud');
+}
+
+window.hostActie = async function() {
+  const data = localState;
+  if (data.status === 'scores') {
+    document.getElementById('actieBtnRij').style.display = 'none';
+    const actief = activeSpelers(data.players).filter(p => !p.gevouwen);
+    const volgorde = actief.map(p => p.id);
+    const upd = {};
+    volgorde.forEach(pid => {
+      upd[`games/${roomCode}/players/${pid}/inzetBedrag`] = 0;
+      upd[`games/${roomCode}/players/${pid}/heeftVerhoogd`] = false;
+    });
+    upd[`games/${roomCode}/status`] = 'poker2';
+    upd[`games/${roomCode}/pokerVolgorde`] = volgorde;
+    upd[`games/${roomCode}/pokerBeurtIdx`] = 0;
+    upd[`games/${roomCode}/pokerBeurt`] = volgorde[0] || null;
+    upd[`games/${roomCode}/pokerNogTeGaan`] = volgorde;
+    upd[`games/${roomCode}/huidigeBet`] = 0;
+    upd[`games/${roomCode}/pokerDeadline`] = Date.now() + 30000;
+    await update(ref(db), upd);
+  } else if (data.status === 'lobby_next') {
+    document.getElementById('actieBtnRij').style.display = 'none';
+    await hostStartSpel();
+  }
+};
+
+// ── LOBBY_NEXT (tussen rondes) ───────────────────────────────
+function verwerkLobbyNext(data) {
+  document.getElementById('onthullingKaart').style.display = 'block';
+  document.getElementById('onthullingTitel').textContent = '— Ronde voorbij —';
+
+  const winnaar = data.winnaarId ? data.players[data.winnaarId] : null;
+  let html = '';
+  if (winnaar) {
+    html += `<div style="text-align:center;font-family:'Playfair Display',serif;color:var(--goud);font-size:1.1rem;margin-bottom:.8rem">🏆 ${winnaar.naam} won de pot!</div>`;
+  } else {
+    html += `<div style="text-align:center;color:var(--creme-donker);font-size:.85rem;margin-bottom:.8rem">Geen winnaar deze ronde — pot blijft staan.</div>`;
+  }
+  spelersArray(data.players).filter(p => !p.uitgevallen).forEach(s => {
+    const jij = s.id === myId ? ' (jij)' : '';
+    html += `<div class="speler-onthulling"><span>👤 <strong>${s.naam}${jij}</strong></span><span class="badge badge-grijs">${s.fiches} fiches</span></div>`;
+  });
+  document.getElementById('onthullingInhoud').innerHTML = html;
+
+  if (isHost) {
+    document.getElementById('actieBtnRij').style.display = 'flex';
+    const btn = document.getElementById('actieBtn');
+    btn.textContent = 'Volgende ronde starten →';
+    btn.className = 'btn btn-goud btn-groot';
+    btn.onclick = window.hostActie;
+  } else {
+    document.getElementById('actieBtnRij').style.display = 'none';
+  }
+}
+
+// ── WINNAAR BEPALEN ──────────────────────────────────────────
+async function bepaalWinnaar() {
+  const snap = await get(gameRef);
+  const data = snap.val();
+  const meedoeners = spelersArray(data.players).filter(p => !p.gevouwen && !p.uitgevallen && p.fiches > 0);
+
+  let maxGoed = -1;
+  meedoeners.forEach(p => { if (p.antwoordenGoed > maxGoed) maxGoed = p.antwoordenGoed; });
+  const gedeeld = meedoeners.filter(p => p.antwoordenGoed === maxGoed);
+
+  if (meedoeners.length === 0) {
+    await update(gameRef, { status: 'scores_final', winnaarId: null });
+    await versNieuweRonde(data, null);
+  } else if (gedeeld.length > 1) {
+    // Shootout tussen gedeeld
+    const shootoutVraag = kiesVragen(1)[0];
+    const kandidaatIds = gedeeld.map(p => p.id);
+    await update(gameRef, {
+      status: 'shootout',
+      shootoutVraag,
+      shootoutKandidaten: kandidaatIds,
+      shootoutDeadline: Date.now() + 7000,
+      shootoutWinnaar: null,
+    });
+  } else {
+    const winnaar = gedeeld[0];
+    const pot = data.pot || 0;
+    await update(ref(db, `games/${roomCode}/players/${winnaar.id}/fiches`),
+      winnaar.fiches + pot);
+    await update(gameRef, { pot: 0, winnaarId: winnaar.id });
+    log(`${winnaar.naam} wint de pot van ${pot} fiches!`, 'goud');
+    await versNieuweRonde(data, winnaar.id);
+  }
+}
+
+async function versNieuweRonde(data, winnaarId) {
+  const snap = await get(gameRef);
+  const fresh = snap.val();
+  const nogActief = activeSpelers(fresh.players);
+
+  // Markeer spelers met 0 fiches als uitgevallen
+  const upd = {};
+  spelersArray(fresh.players).forEach(p => {
+    if (p.fiches <= 0) upd[`games/${roomCode}/players/${p.id}/uitgevallen`] = true;
+  });
+  if (Object.keys(upd).length) await update(ref(db), upd);
+
+  const nogActief2 = activeSpelers((await get(gameRef)).val().players);
+  if (nogActief2.length <= 1) {
+    await update(gameRef, { status: 'done', eindWinnaar: nogActief2[0]?.id || null });
+  } else {
+    await update(gameRef, { status: 'lobby_next', winnaarId });
+  }
+}
+
+// ── SHOOTOUT ────────────────────────────────────────────────
+function verwerkShootout(data) {
+  const vraag = data.shootoutVraag;
+  const kandidaten = alsArray(data.shootoutKandidaten);
+  const deadline = data.shootoutDeadline;
+  const ikMeedoen = kandidaten.includes(myId);
+  const al = data.shootoutWinnaar !== undefined && data.shootoutWinnaar !== null;
+
+  document.getElementById('shootoutPaneel').style.display = 'block';
+  document.getElementById('shootoutVraagTekst').textContent = vraag?.vraag || '';
+  document.getElementById('shootoutUitslag').style.display = 'none';
+
+  if (al) {
+    // Uitslag tonen
+    const winnaar = spelersArray(data.players).find(p => p.id === data.shootoutWinnaar);
+    document.getElementById('shootoutUitslag').style.display = 'block';
+    document.getElementById('shootoutUitslag').textContent =
+      winnaar ? `${winnaar.naam} wint de shoot-out! 🏆` : 'Niemand beantwoordde op tijd.';
+    return;
+  }
+
+  const grid = document.getElementById('shootoutOpties');
+  grid.innerHTML = '';
+  (vraag?.opties || []).forEach((opt, i) => {
+    const btn = document.createElement('button');
+    btn.className = 'optie-btn';
+    btn.textContent = `${['A','B','C','D'][i]}. ${opt}`;
+    if (ikMeedoen && !shootoutAfgelopen) {
+      btn.onclick = () => slaShootoutOp(i, vraag.correct, data);
+    } else {
+      btn.disabled = true;
+    }
+    grid.appendChild(btn);
+  });
+
+  if (!ikMeedoen) {
+    const w = document.createElement('div');
+    w.className = 'wacht-bericht';
+    w.textContent = 'Jij doet niet mee aan de shoot-out — kijk toe!';
+    grid.after(w);
+  }
+
+  // Timer
+  const fill = document.getElementById('shootoutFill');
+  const getal = document.getElementById('shootoutGetal');
+  fill.style.width = '100%';
+  fill.classList.remove('kritiek');
+  clearInterval(shootoutTimer);
+  shootoutAfgelopen = false;
+
+  shootoutTimer = setInterval(async () => {
+    const resterend = Math.max(0, deadline - Date.now());
+    const pct = resterend / 7000 * 100;
+    fill.style.width = pct + '%';
+    getal.textContent = Math.ceil(resterend / 1000);
+    if (resterend <= 2000) fill.classList.add('kritiek');
+    if (resterend <= 0 && !shootoutAfgelopen) {
+      clearInterval(shootoutTimer);
+      shootoutAfgelopen = true;
+      if (isHost) {
+        await update(gameRef, { shootoutWinnaar: null });
+        await shootoutAfhandeling(data, null);
+      }
+    }
+  }, 100);
+}
+
+async function slaShootoutOp(keuze, correct, data) {
+  if (shootoutAfgelopen) return;
+  clearInterval(shootoutTimer);
+  shootoutAfgelopen = true;
+
+  const btns = document.querySelectorAll('#shootoutOpties .optie-btn');
+  btns.forEach(b => b.disabled = true);
+
+  const isGoed = keuze === correct;
+  if (isGoed) {
+    btns[keuze].classList.add('correct');
+    await update(gameRef, { shootoutWinnaar: myId });
+    await shootoutAfhandeling(data, myId);
+  } else {
+    btns[keuze].classList.add('fout');
+    btns[correct].classList.add('gemist');
+    // Fout: we wachten of iemand anders het goed heeft, of timeout
+    // Zet jezelf als uitgevallen van shootout
+    await update(gameRef, { [`shootoutFout_${myId}`]: true });
+  }
+}
+
+async function shootoutAfhandeling(data, winnaarId) {
+  const pot = data.pot || 0;
+  if (winnaarId) {
+    const winnaarData = data.players[winnaarId];
+    await update(ref(db, `games/${roomCode}/players/${winnaarId}/fiches`),
+      (winnaarData?.fiches || 0) + pot);
+    await update(gameRef, { pot: 0, shootoutWinnaar: winnaarId });
+    log(`Shoot-out gewonnen door ${winnaarData?.naam}! 🏆`, 'goud');
+  } else {
+    log('Niemand beantwoordde de shoot-out op tijd. Pot blijft staan.', 'rood');
+    await update(gameRef, { shootoutWinnaar: '__niemand__' });
+  }
+  setTimeout(() => versNieuweRonde(data, winnaarId), 2500);
+}
+
+// ── EINDE / LOBBY NEXT ───────────────────────────────────────
+function eindeSpel(data) {
+  const winnaarId = data.eindWinnaar;
+  const winnaar = winnaarId ? data.players[winnaarId] : null;
+  toonScherm('eindeScherm');
+  document.getElementById('eindeTitel').textContent =
+    winnaar?.id === myId ? '🏆 Jij wint!' : `${winnaar?.naam || '?'} wint!`;
+  document.getElementById('eindeUitleg').textContent =
+    winnaar?.id === myId
+      ? `Gefeliciteerd! Je eindigt met ${winnaar.fiches} fiches.`
+      : `${winnaar?.naam} eindigt met ${winnaar?.fiches || 0} fiches.`;
+}
+
+// Luister ook naar lobby_next (nieuwe ronde starten)
+function luisterLobbyNext() {
+  onValue(ref(db, `games/${roomCode}/status`), snap => {
+    if (snap.val() === 'lobby_next' && isHost) {
+      // Host start volgende ronde automatisch na 3 sec
+      setTimeout(() => hostStartSpel(), 3000);
+    }
+  });
+}
+
+// ── SCOREBORD & POT ─────────────────────────────────────────
+function updateScoreBord(data) {
+  const el = document.getElementById('scorebord');
+  el.innerHTML = '';
+  const spelers = spelersArray(data.players || {}).filter(p => !p.uitgevallen);
+
+  spelers.forEach(s => {
+    const kaart = document.createElement('div');
+    let cls = 'speler-kaart';
+    if (s.id === myId) cls += ' jij';
+    if (s.gevouwen) cls += ' gevouwen';
+    if (s.id === data.pokerBeurt) cls += ' aan-beurt';
+    kaart.className = cls;
+
+    let badge = '';
+    if (s.gevouwen) badge = '<span class="badge badge-rood">Gevouwen</span>';
+    else if (s.inzetBedrag > 0) badge = `<span class="badge badge-goud">${s.inzetBedrag}</span>`;
+
+    kaart.innerHTML = `
+      <div class="speler-naam">${s.id === myId ? '👤' : '🎭'} ${s.naam}${s.isHost ? ' ★' : ''}</div>
+      <div class="speler-fiches">${s.fiches}</div>
+      <div class="speler-sub">fiches</div>
+      <div class="speler-score">${badge}</div>
+    `;
+    el.appendChild(kaart);
+  });
+}
+
+function updatePot(p) {
+  document.getElementById('potWeergave').textContent = p;
+}
+
+// ── TIMER ────────────────────────────────────────────────────
+let timerDeadlineActief = null;
+function startTimer(deadline, label, onExpire) {
+  // Voorkom dubbele timers voor exact dezelfde deadline (komt door herhaalde snapshots)
+  if (timerDeadlineActief === deadline && timerInterval) {
+    document.getElementById('timerFase').textContent = label;
+    return;
+  }
+  clearInterval(timerInterval);
+  timerDeadlineActief = deadline;
+
+  const wrapper = document.getElementById('timerWrapper');
+  const fill = document.getElementById('timerFill');
+  const getal = document.getElementById('timerGetal');
+  const faseEl = document.getElementById('timerFase');
+  wrapper.style.display = 'block';
+  faseEl.textContent = label;
+  fill.classList.remove('kritiek');
+
+  const duur = Math.max(deadline - Date.now(), 1);
+  let afgelopenAlGetriggerd = false;
+
+  timerInterval = setInterval(() => {
+    const resterend = Math.max(0, deadline - Date.now());
+    const pct = resterend / duur * 100;
+    fill.style.width = pct + '%';
+    const sec = Math.ceil(resterend / 1000);
+    getal.textContent = sec + 's';
+    if (resterend <= 5000) fill.classList.add('kritiek');
+    if (resterend <= 0 && !afgelopenAlGetriggerd) {
+      afgelopenAlGetriggerd = true;
+      clearInterval(timerInterval);
+      timerInterval = null;
+      timerDeadlineActief = null;
+      wrapper.style.display = 'none';
+      onExpire();
+    }
+  }, 100);
+}
+
+// ── START ────────────────────────────────────────────────────
+// Maak functies globaal bereikbaar
+window.maakKamer = window.maakKamer;
+window.doeGemee = window.doeGemee;
+window.hostStartSpel = window.hostStartSpel;
+window.hostActie = window.hostActie;
+window.pokerActie = window.pokerActie;
+
+// Init luisteren voor lobby_next zodra in spel
+setTimeout(() => { if (roomCode) luisterLobbyNext(); }, 2000);
+</script>
+</body>
+</html>
